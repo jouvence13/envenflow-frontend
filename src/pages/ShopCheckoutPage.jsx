@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -15,16 +15,26 @@ import {
   Pencil,
   Phone,
   Store,
+  Trash2,
   Truck,
   UserRound
 } from 'lucide-react';
 import {
-  createOrderCards,
   formatPriceXof,
-  getCheckoutItems,
-  groupItemsByStore,
-  saveOrders
+  groupItemsByStore
 } from '../data/shopFlow';
+import {
+  confirmCheckout,
+  fetchCartItems,
+  fetchOrderByReference,
+  initializeStoreOrderPayment,
+  paymentMethods,
+  removeCartItem,
+  refreshCartCount,
+  saveCheckoutContact,
+  saveCheckoutDelivery,
+  saveCheckoutSummary
+} from '../lib/shopClient';
 
 const checkoutSteps = [
   { id: 1, label: 'Contact', icon: UserRound },
@@ -63,15 +73,6 @@ const deliveryModes = [
   }
 ];
 
-const paymentMethods = [
-  { id: 'mtn-momo', label: 'MTN MoMo', hint: 'Instant' },
-  { id: 'moov-money', label: 'Moov Money', hint: 'Instant' },
-  { id: 'wave', label: 'Wave', hint: 'Sans frais' },
-  { id: 'card-visa', label: 'Visa', hint: 'Carte bancaire' },
-  { id: 'card-mastercard', label: 'Mastercard', hint: 'Carte bancaire' },
-  { id: 'bank-transfer', label: 'Virement', hint: '2-5 min' }
-];
-
 function SummaryLine({ label, value, strong = false }) {
   return (
     <p
@@ -101,7 +102,7 @@ function StepProgress({ currentStep, onStepChange }) {
               onClick={() => onStepChange(step.id)}
               className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
                 isActive
-                  ? 'border-blue-300/55 bg-blue-500/18 text-blue-100 light:border-blue-300 light:bg-blue-100 light:text-blue-700'
+                  ? 'border-red-300/55 bg-red-500/18 text-red-100 light:border-red-300 light:bg-red-100 light:text-red-700'
                   : isDone
                     ? 'border-emerald-300/45 bg-emerald-500/14 text-emerald-100 light:border-emerald-300 light:bg-emerald-100 light:text-emerald-700'
                     : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 light:border-slate-200 light:bg-slate-50 light:text-slate-700'
@@ -118,7 +119,7 @@ function StepProgress({ currentStep, onStepChange }) {
 
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10 light:bg-slate-200">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500"
+          className="h-full rounded-full bg-gradient-to-r from-red-600 to-red-400 transition-all duration-500"
           style={{ width: `${((currentStep - 1) / (checkoutSteps.length - 1)) * 100}%` }}
         />
       </div>
@@ -144,7 +145,7 @@ function ContactInput({ label, value, onChange, icon: Icon, type = 'text', place
           className={`h-11 w-full rounded-xl border bg-slate-950/60 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 focus:ring-2 light:bg-white light:text-slate-800 ${
             error
               ? 'border-rose-400/60 focus:border-rose-300 focus:ring-rose-400/35 light:border-rose-300'
-              : 'border-white/10 focus:border-blue-300/60 focus:ring-blue-400/30 light:border-slate-300'
+              : 'border-white/10 focus:border-brand-300/60 focus:ring-brand-400/30 light:border-slate-300'
           }`}
         />
       </div>
@@ -152,12 +153,18 @@ function ContactInput({ label, value, onChange, icon: Icon, type = 'text', place
   );
 }
 
-function CartSummaryPanel({ checkoutItems, subtotal, deliveryFee, total }) {
+function CartSummaryPanel({ checkoutItems, subtotal, deliveryFee, total, onRemoveItem, removingItemId }) {
   return (
     <section className="rounded-3xl border border-white/10 bg-slate-900/70 p-5 shadow-premium light:border-slate-200 light:bg-white">
       <h2 className="text-xl font-bold text-white light:text-slate-900">Resume panier</h2>
 
       <div className="mt-4 space-y-3">
+        {checkoutItems.length === 0 ? (
+          <p className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-sm text-slate-300 light:border-slate-200 light:bg-slate-50 light:text-slate-600">
+            Panier vide.
+          </p>
+        ) : null}
+
         {checkoutItems.map((item) => (
           <article
             key={item.id}
@@ -183,6 +190,16 @@ function CartSummaryPanel({ checkoutItems, subtotal, deliveryFee, total }) {
               <SummaryLine label="Prix" value={formatPriceXof(item.price)} />
               <SummaryLine label="Total" value={formatPriceXof(item.price * item.quantity)} strong />
             </div>
+
+            <button
+              type="button"
+              onClick={() => onRemoveItem(item.id)}
+              disabled={removingItemId === item.id}
+              className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-300/35 bg-rose-500/12 px-3 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-70 light:border-rose-300 light:bg-rose-100 light:text-rose-700"
+            >
+              {removingItemId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              {removingItemId === item.id ? 'Suppression...' : 'Supprimer'}
+            </button>
           </article>
         ))}
       </div>
@@ -199,7 +216,10 @@ function CartSummaryPanel({ checkoutItems, subtotal, deliveryFee, total }) {
 }
 
 export default function ShopCheckoutPage() {
-  const checkoutItems = useMemo(() => getCheckoutItems(), []);
+  const [checkoutItems, setCheckoutItems] = useState([]);
+  const [loadingCart, setLoadingCart] = useState(true);
+  const [apiError, setApiError] = useState('');
+
   const storeGroups = useMemo(() => groupItemsByStore(checkoutItems), [checkoutItems]);
   const subtotal = useMemo(
     () => checkoutItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
@@ -219,12 +239,53 @@ export default function ShopCheckoutPage() {
   const [locationQuery, setLocationQuery] = useState('');
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [mapMarker, setMapMarker] = useState(null);
+  const [submittingContact, setSubmittingContact] = useState(false);
+  const [submittingDelivery, setSubmittingDelivery] = useState(false);
 
   const [confirmingOrder, setConfirmingOrder] = useState(false);
   const [storeOrders, setStoreOrders] = useState([]);
+  const [orderReference, setOrderReference] = useState('');
   const [payingOrderId, setPayingOrderId] = useState('');
-  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState(paymentMethods[0].id);
+  const [removingItemId, setRemovingItemId] = useState('');
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState(paymentMethods[0]?.id || '');
   const paymentMethodsRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCart() {
+      setLoadingCart(true);
+      setApiError('');
+
+      try {
+        const items = await fetchCartItems();
+
+        if (!active) {
+          return;
+        }
+
+        setCheckoutItems(items);
+
+        if (items.length === 0) {
+          setApiError('Votre panier est vide. Ajoutez des produits avant de continuer.');
+        }
+      } catch {
+        if (active) {
+          setApiError('Impossible de charger le panier.');
+        }
+      } finally {
+        if (active) {
+          setLoadingCart(false);
+        }
+      }
+    }
+
+    void loadCart();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedDelivery = deliveryModes.find((mode) => mode.id === deliveryMode) || deliveryModes[0];
   const requiresGpsPoint = deliveryMode === 'gps';
@@ -269,26 +330,29 @@ export default function ShopCheckoutPage() {
     }
 
     if (targetStep > currentStep) {
-      if (currentStep === 1 && !contactIsValid) {
-        setShowContactErrors(true);
-        return;
-      }
-
-      if (currentStep === 2 && !canContinueFromDelivery) {
-        return;
-      }
+      return;
     }
 
     setCurrentStep(targetStep);
   };
 
-  const handleContactContinue = () => {
+  const handleContactContinue = async () => {
     if (!contactIsValid) {
       setShowContactErrors(true);
       return;
     }
 
-    setCurrentStep(2);
+    setSubmittingContact(true);
+    setApiError('');
+
+    try {
+      await saveCheckoutContact(contact);
+      setCurrentStep(2);
+    } catch {
+      setApiError('Impossible d\'enregistrer les informations de contact.');
+    } finally {
+      setSubmittingContact(false);
+    }
   };
 
   const handleMapClick = (event) => {
@@ -314,29 +378,142 @@ export default function ShopCheckoutPage() {
     setLocationQuery(`${location.city}, ${location.country}`);
   };
 
-  const confirmOrder = () => {
-    setConfirmingOrder(true);
+  const handleDeliveryContinue = async () => {
+    if (!canContinueFromDelivery) {
+      return;
+    }
 
-    window.setTimeout(() => {
-      const storeCount = Math.max(1, storeGroups.length);
-      const baseShare = Math.floor(deliveryFee / storeCount);
-      const remainder = deliveryFee - baseShare * storeCount;
+    const modeById = {
+      domicile: 'DOMICILE',
+      retrait: 'RETRAIT',
+      gps: 'GPS_POINT'
+    };
 
-      const createdOrders = createOrderCards(storeGroups).map((order, index) => ({
-        ...order,
-        total: order.total + baseShare + (index === 0 ? remainder : 0)
-      }));
+    const payload = {
+      mode: modeById[deliveryMode],
+      country: selectedLocation?.country || 'Benin',
+      city: selectedLocation?.city,
+      addressLine1: deliveryMode === 'domicile' ? 'Adresse a confirmer' : undefined,
+      latitude: deliveryMode === 'gps' ? selectedLocation?.lat : undefined,
+      longitude: deliveryMode === 'gps' ? selectedLocation?.lng : undefined
+    };
 
-      saveOrders(createdOrders);
-      setStoreOrders(createdOrders);
-      setConfirmingOrder(false);
-      setCurrentStep(4);
-    }, 900);
+    setSubmittingDelivery(true);
+    setApiError('');
+
+    try {
+      await saveCheckoutDelivery(payload);
+      setCurrentStep(3);
+    } catch {
+      setApiError('Impossible d\'enregistrer les informations de livraison.');
+    } finally {
+      setSubmittingDelivery(false);
+    }
   };
 
-  const payOrder = (orderId) => {
-    setPayingOrderId(orderId);
-    window.setTimeout(() => setPayingOrderId(''), 1100);
+  const handleRemoveCartItem = async (cartItemId) => {
+    if (!cartItemId) {
+      return;
+    }
+
+    setRemovingItemId(cartItemId);
+    setApiError('');
+
+    try {
+      await removeCartItem(cartItemId);
+      const nextItems = await fetchCartItems();
+      setCheckoutItems(nextItems);
+
+      if (nextItems.length === 0) {
+        setCurrentStep(1);
+        setApiError('Votre panier est vide. Ajoutez des produits avant de continuer.');
+      }
+    } catch {
+      setApiError('Impossible de supprimer cet article du panier.');
+    } finally {
+      setRemovingItemId('');
+    }
+  };
+
+  const confirmOrder = async () => {
+    if (!selectedPaymentMethod || checkoutItems.length === 0) {
+      return;
+    }
+
+    setConfirmingOrder(true);
+    setApiError('');
+
+    try {
+      await saveCheckoutSummary({});
+      const confirmation = await confirmCheckout(selectedPaymentMethod.code);
+
+      const baseOrders = Array.isArray(confirmation?.storeOrders)
+        ? confirmation.storeOrders.map((item, index) => ({
+            id: item.id,
+            reference: item.reference,
+            total: Number(item.total) || 0,
+            currency: item.currency || 'XOF',
+            status: item.status || 'PENDING',
+            store: storeGroups[index]?.store || `Boutique ${index + 1}`
+          }))
+        : [];
+
+      if (confirmation?.orderReference) {
+        setOrderReference(confirmation.orderReference);
+      }
+
+      let resolvedOrders = baseOrders;
+
+      if (confirmation?.orderReference) {
+        try {
+          const order = await fetchOrderByReference(confirmation.orderReference);
+          const detailed = Array.isArray(order?.storeOrders) ? order.storeOrders : [];
+
+          if (detailed.length > 0) {
+            resolvedOrders = detailed.map((item, index) => ({
+              id: item.id,
+              reference: item.reference,
+              total: Number(item.total) || 0,
+              currency: item.currency || 'XOF',
+              status: item.status || 'PENDING',
+              store: item.store?.name || baseOrders[index]?.store || `Boutique ${index + 1}`
+            }));
+          }
+        } catch {
+          // Keep base order cards when details fetch fails.
+        }
+      }
+
+      setStoreOrders(resolvedOrders);
+      setCheckoutItems([]);
+      await refreshCartCount();
+      setCurrentStep(4);
+    } catch {
+      setApiError('Impossible de confirmer la commande. Verifiez votre panier et reessayez.');
+    } finally {
+      setConfirmingOrder(false);
+    }
+  };
+
+  const payOrder = async (storeOrderReference) => {
+    if (!selectedPaymentMethod) {
+      return;
+    }
+
+    setPayingOrderId(storeOrderReference);
+    setApiError('');
+
+    try {
+      const payment = await initializeStoreOrderPayment(selectedPaymentMethod.code, storeOrderReference);
+
+      if (payment?.paymentUrl) {
+        window.open(payment.paymentUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch {
+      setApiError('Impossible d\'initialiser le paiement pour cette boutique.');
+    } finally {
+      setPayingOrderId('');
+    }
   };
 
   const scrollPaymentMethods = (direction) => {
@@ -366,6 +543,18 @@ export default function ShopCheckoutPage() {
 
       <div className="mt-6 space-y-6">
         <StepProgress currentStep={currentStep} onStepChange={moveToStep} />
+
+        {apiError ? (
+          <article className="rounded-2xl border border-rose-300/35 bg-rose-500/12 p-4 text-sm text-rose-100 light:border-rose-300 light:bg-rose-100 light:text-rose-700">
+            {apiError}
+          </article>
+        ) : null}
+
+        {loadingCart ? (
+          <article className="rounded-2xl border border-white/10 bg-slate-900/60 p-4 text-sm text-slate-300 light:border-slate-200 light:bg-white light:text-slate-600">
+            Chargement du panier...
+          </article>
+        ) : null}
 
         <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
           <section className="rounded-3xl border border-white/10 bg-slate-900/65 p-5 shadow-soft light:border-slate-200 light:bg-white sm:p-6">
@@ -425,9 +614,10 @@ export default function ShopCheckoutPage() {
                   <button
                     type="button"
                     onClick={handleContactContinue}
-                    className="inline-flex h-11 items-center justify-center rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-500"
+                    disabled={submittingContact || loadingCart || checkoutItems.length === 0}
+                    className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white transition hover:bg-brand-700"
                   >
-                    Continuer
+                    {submittingContact ? 'Enregistrement...' : 'Continuer'}
                   </button>
                 </>
               ) : null}
@@ -450,7 +640,7 @@ export default function ShopCheckoutPage() {
                           onClick={() => setDeliveryMode(mode.id)}
                           className={`rounded-2xl border p-4 text-left transition ${
                             deliveryMode === mode.id
-                              ? 'border-blue-300/60 bg-blue-500/16'
+                              ? 'border-red-300/60 bg-red-500/16'
                               : 'border-white/10 bg-white/[0.03] hover:border-white/25 light:border-slate-200 light:bg-slate-50 light:hover:border-slate-300'
                           }`}
                         >
@@ -465,9 +655,9 @@ export default function ShopCheckoutPage() {
                   </div>
 
                   {deliveryMode === 'gps' ? (
-                    <section className="space-y-3 rounded-2xl border border-blue-300/30 bg-blue-500/12 p-4 light:border-blue-300 light:bg-blue-100/50">
+                    <section className="space-y-3 rounded-2xl border border-red-300/30 bg-red-500/12 p-4 light:border-red-300 light:bg-red-100/50">
                       <label className="block">
-                        <span className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-blue-100 light:text-blue-700">
+                        <span className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-red-100 light:text-red-700">
                           Recherche de position
                         </span>
                         <input
@@ -475,7 +665,7 @@ export default function ShopCheckoutPage() {
                           onChange={(event) => setLocationQuery(event.target.value)}
                           type="search"
                           placeholder="Cotonou, Porto-Novo, Lome..."
-                          className="h-10 w-full rounded-xl border border-blue-200/30 bg-slate-950/60 px-3 text-sm text-white placeholder:text-slate-500 focus:border-blue-300/70 focus:ring-2 focus:ring-blue-400/35 light:border-blue-300 light:bg-white light:text-slate-800"
+                          className="h-10 w-full rounded-xl border border-red-200/30 bg-slate-950/60 px-3 text-sm text-white placeholder:text-slate-500 focus:border-red-300/70 focus:ring-2 focus:ring-red-400/35 light:border-red-300 light:bg-white light:text-slate-800"
                         />
                       </label>
 
@@ -485,7 +675,7 @@ export default function ShopCheckoutPage() {
                             key={`${location.city}-${location.country}`}
                             type="button"
                             onClick={() => selectPresetLocation(location)}
-                            className="rounded-full border border-blue-200/35 bg-blue-500/18 px-3 py-1 text-xs font-semibold text-blue-100 transition hover:bg-blue-500/30 light:border-blue-300 light:bg-blue-200 light:text-blue-700"
+                            className="rounded-full border border-red-200/35 bg-red-500/18 px-3 py-1 text-xs font-semibold text-red-100 transition hover:bg-red-700/30 light:border-red-300 light:bg-red-200 light:text-red-700"
                           >
                             {location.city}
                           </button>
@@ -501,9 +691,9 @@ export default function ShopCheckoutPage() {
                             event.preventDefault();
                           }
                         }}
-                        className="relative h-64 overflow-hidden rounded-2xl border border-blue-200/35 bg-[#101a33]"
+                        className="relative h-64 overflow-hidden rounded-2xl border border-red-200/35 bg-[#2a1212]"
                       >
-                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(59,130,246,0.22),transparent_36%),radial-gradient(circle_at_75%_80%,rgba(6,182,212,0.2),transparent_42%)]" />
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(239,68,68,0.22),transparent_36%),radial-gradient(circle_at_75%_80%,rgba(127,29,29,0.2),transparent_42%)]" />
                         <div
                           className="absolute inset-0 opacity-30"
                           style={{
@@ -518,8 +708,8 @@ export default function ShopCheckoutPage() {
                             className="absolute inline-flex h-5 w-5 -translate-x-1/2 -translate-y-full items-center justify-center"
                             style={{ left: `${mapMarker.x * 100}%`, top: `${mapMarker.y * 100}%` }}
                           >
-                            <span className="absolute h-5 w-5 rounded-full bg-blue-400/35 animate-ping" />
-                            <MapPin className="relative h-5 w-5 text-blue-100" />
+                            <span className="absolute h-5 w-5 rounded-full bg-red-400/35 animate-ping" />
+                            <MapPin className="relative h-5 w-5 text-red-100" />
                           </span>
                         ) : null}
                       </div>
@@ -533,7 +723,7 @@ export default function ShopCheckoutPage() {
                           <p>Longitude: {selectedLocation.lng}</p>
                         </article>
                       ) : (
-                        <p className="text-xs text-blue-100/85 light:text-blue-700">
+                        <p className="text-xs text-red-100/85 light:text-red-700">
                           Selectionne un point sur la carte pour continuer.
                         </p>
                       )}
@@ -542,11 +732,11 @@ export default function ShopCheckoutPage() {
 
                   <button
                     type="button"
-                    onClick={() => moveToStep(3)}
-                    disabled={!canContinueFromDelivery}
-                    className="inline-flex h-11 items-center justify-center rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={handleDeliveryContinue}
+                    disabled={submittingDelivery || !canContinueFromDelivery || checkoutItems.length === 0}
+                    className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Continuer
+                    {submittingDelivery ? 'Enregistrement...' : 'Continuer'}
                   </button>
                 </>
               ) : null}
@@ -669,8 +859,8 @@ export default function ShopCheckoutPage() {
                     <button
                       type="button"
                       onClick={confirmOrder}
-                      disabled={confirmingOrder}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-70"
+                      disabled={confirmingOrder || checkoutItems.length === 0}
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       {confirmingOrder ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                       {confirmingOrder ? 'Confirmation...' : 'Confirmer'}
@@ -728,7 +918,7 @@ export default function ShopCheckoutPage() {
                             onClick={() => setSelectedPaymentMethodId(method.id)}
                             className={`min-w-[170px] snap-start rounded-xl border px-3 py-2 text-left transition ${
                               active
-                                ? 'border-blue-300/60 bg-blue-500/16'
+                                ? 'border-red-300/60 bg-red-500/16'
                                 : 'border-white/10 bg-white/[0.03] hover:border-white/30 light:border-slate-300 light:bg-white'
                             }`}
                           >
@@ -760,21 +950,25 @@ export default function ShopCheckoutPage() {
 
                         <button
                           type="button"
-                          onClick={() => payOrder(order.id)}
-                          className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-500"
+                          onClick={() => payOrder(order.reference)}
+                          className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700"
                         >
-                          {payingOrderId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                          {payingOrderId === order.id
+                          {payingOrderId === order.reference ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                          {payingOrderId === order.reference
                             ? 'Redirection paiement...'
-                            : `Payer ${formatPriceXof(order.total)} via ${selectedPaymentMethod.label}`}
+                            : `Payer ${formatPriceXof(order.total)} via ${selectedPaymentMethod?.label || 'Paiement'}`}
                         </button>
                       </article>
                     ))}
                   </div>
 
+                  {orderReference ? (
+                    <p className="text-center text-xs text-slate-400 light:text-slate-500">Reference commande: {orderReference}</p>
+                  ) : null}
+
                   <a
                     href="/orders"
-                    className="inline-flex w-full items-center justify-center text-sm font-semibold text-blue-300 transition hover:text-blue-200 light:text-blue-700"
+                    className="inline-flex w-full items-center justify-center text-sm font-semibold text-red-600 transition hover:text-red-700"
                   >
                     Voir mes commandes
                   </a>
@@ -789,6 +983,8 @@ export default function ShopCheckoutPage() {
               subtotal={subtotal}
               deliveryFee={deliveryFee}
               total={total}
+              onRemoveItem={handleRemoveCartItem}
+              removingItemId={removingItemId}
             />
           </aside>
         </div>

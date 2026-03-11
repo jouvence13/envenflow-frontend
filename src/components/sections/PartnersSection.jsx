@@ -15,7 +15,7 @@ function PartnerLogo({ partner }) {
 
   if (!partner.logo || failed) {
     return (
-      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500/30 to-cyan-500/30 text-sm font-bold text-white light:text-brand-700">
+      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-red-600/35 to-black/40 text-sm font-bold text-white">
         {getInitials(partner.name)}
       </span>
     );

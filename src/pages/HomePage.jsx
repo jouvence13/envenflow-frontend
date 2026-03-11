@@ -9,7 +9,6 @@ import OrganizerCTASection from '../components/sections/OrganizerCTASection';
 import PartnersSection from '../components/sections/PartnersSection';
 import HowItWorksSection from '../components/sections/HowItWorksSection';
 import WhyChooseSection from '../components/sections/WhyChooseSection';
-import TrustStatsSection from '../components/sections/TrustStatsSection';
 import FinalCTASection from '../components/sections/FinalCTASection';
 import Footer from '../components/layout/Footer';
 import { heroSlides } from '../data/heroSlides';
@@ -19,7 +18,7 @@ import { pastEvents } from '../data/pastEvents';
 import { products } from '../data/products';
 import { contests } from '../data/contests';
 import { partners } from '../data/partners';
-import { partnerStats, platformStats, trustBadges, whyChoosePanelStats } from '../data/stats';
+import { partnerStats, whyChoosePanelStats } from '../data/stats';
 
 export default function HomePage({ language, t, brand }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -103,8 +102,6 @@ export default function HomePage({ language, t, brand }) {
         </div>
 
         <WhyChooseSection t={t} stats={whyChoosePanelStats} language={language} />
-
-        <TrustStatsSection t={t} stats={platformStats} trustBadges={trustBadges} language={language} />
 
         <FinalCTASection t={t} />
       </main>

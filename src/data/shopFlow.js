@@ -2,6 +2,7 @@ export const SHOP_CART_STORAGE_KEY = 'envenflox-shop-cart';
 export const SHOP_SELECTED_PRODUCT_KEY = 'envenflox-selected-product';
 export const SHOP_ORDERS_STORAGE_KEY = 'envenflox-shop-orders';
 export const SHOP_CART_UPDATED_EVENT = 'envenflox-cart-updated';
+const SHOP_CART_COUNT_KEY = 'envenflox-shop-cart-count';
 
 const DEFAULT_WHATSAPP_NUMBER = '2290100000000';
 
@@ -110,12 +111,20 @@ export function getShopProductById(productId) {
   return shopProducts.find((item) => item.id === productId) || shopProducts[0];
 }
 
-export function setSelectedShopProduct(productId) {
+export function setSelectedShopProduct(productOrId) {
   if (!canUseStorage()) {
     return;
   }
 
-  window.localStorage.setItem(SHOP_SELECTED_PRODUCT_KEY, productId);
+  if (typeof productOrId === 'string') {
+    const fallback = getShopProductById(productOrId);
+    window.localStorage.setItem(SHOP_SELECTED_PRODUCT_KEY, JSON.stringify(fallback));
+    return;
+  }
+
+  if (productOrId && typeof productOrId === 'object') {
+    window.localStorage.setItem(SHOP_SELECTED_PRODUCT_KEY, JSON.stringify(productOrId));
+  }
 }
 
 export function getSelectedShopProduct() {
@@ -123,8 +132,28 @@ export function getSelectedShopProduct() {
     return shopProducts[0];
   }
 
-  const selectedId = window.localStorage.getItem(SHOP_SELECTED_PRODUCT_KEY);
-  return getShopProductById(selectedId);
+  const raw = window.localStorage.getItem(SHOP_SELECTED_PRODUCT_KEY);
+
+  try {
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === 'object') {
+      return parsed;
+    }
+  } catch {
+    // Keep fallback for old serialized values.
+  }
+
+  return shopProducts[0];
+}
+
+export function setCartCount(count) {
+  if (!canUseStorage()) {
+    return;
+  }
+
+  const safeCount = Math.max(0, Number(count) || 0);
+  window.localStorage.setItem(SHOP_CART_COUNT_KEY, String(safeCount));
+  emitCartUpdate();
 }
 
 export function getCartItems() {
@@ -178,6 +207,15 @@ export function addToCart(productOrId, quantity = 1) {
 }
 
 export function getCartCount() {
+  if (!canUseStorage()) {
+    return 0;
+  }
+
+  const directCount = Number(window.localStorage.getItem(SHOP_CART_COUNT_KEY));
+  if (Number.isFinite(directCount) && directCount >= 0) {
+    return directCount;
+  }
+
   return getCartItems().reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
 }
 

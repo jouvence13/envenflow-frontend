@@ -1,10 +1,10 @@
 const variants = {
   primary:
-    'bg-gradient-to-r from-brand-500 to-cyan-500 text-white shadow-premium hover:from-brand-400 hover:to-cyan-400',
+    'bg-brand-600 text-white shadow-soft hover:bg-brand-700',
   secondary:
-    'border border-white/20 bg-white/5 text-white hover:bg-white/10 dark:text-white light:text-slate-800 light:border-slate-300 light:bg-white/80 light:hover:bg-white',
+    'border border-red-200 bg-white text-slate-900 hover:border-red-400 hover:text-red-700',
   ghost:
-    'text-brand-200 hover:bg-brand-500/10 hover:text-brand-100 light:text-brand-700'
+    'text-brand-700 hover:bg-brand-50 hover:text-brand-800'
 };
 
 const sizes = {

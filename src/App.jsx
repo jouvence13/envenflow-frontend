@@ -17,12 +17,27 @@ import PaymentPage from './pages/PaymentPage';
 import ContestDetailsPage from './pages/ContestDetailsPage';
 import CandidateDetailsPage from './pages/CandidateDetailsPage';
 import JerseyDetailsPage from './pages/JerseyDetailsPage';
+import OrdersPage from './pages/OrdersPage';
+import ProfileDashboardPage from './pages/ProfileDashboardPage';
+import OrganizerSpacePage from './pages/OrganizerSpacePage';
+import SellerSpacePage from './pages/SellerSpacePage';
+import AdminSpacePage from './pages/AdminSpacePage';
 import { translations } from './data/translations';
 import useTheme from './hooks/useTheme';
+import { authApi } from './lib/apiClient';
+import {
+  clearSession,
+  getAccessToken,
+  getDisplayNameFromUser,
+  getStoredRoles,
+  getStoredUser,
+  getRefreshToken,
+  updateSessionUser
+} from './lib/session';
+import { setCartCount } from './data/shopFlow';
+import { refreshCartCount } from './lib/shopClient';
 
 const BRAND_NAME = 'Evenflow';
-const AUTH_STORAGE_KEY = 'evenflow-auth';
-const USER_STORAGE_KEY = 'evenflow-user';
 
 const protectedPathByNavItem = {
   home: '/',
@@ -41,7 +56,13 @@ const protectedStandalonePaths = [
   '/shop-checkout',
   '/contest-details',
   '/candidate-details',
-  '/jersey-details'
+  '/jersey-details',
+  '/orders',
+  '/profile',
+  '/tickets',
+  '/organizer-space',
+  '/seller-space',
+  '/admin-space'
 ];
 
 const navItemByProtectedPath = {
@@ -58,7 +79,10 @@ const navItemByProtectedPath = {
   '/lives': 'lives',
   '/shop': 'shop',
   '/shop-product': 'shop',
-  '/shop-checkout': 'shop'
+  '/shop-checkout': 'shop',
+  '/organizer-space': 'events',
+  '/seller-space': 'shop',
+  '/admin-space': 'home'
 };
 
 const navSectionMap = {
@@ -71,18 +95,19 @@ const navSectionMap = {
 };
 
 export default function App() {
-  const [language, setLanguage] = useState('fr');
+  const language = 'fr';
   const [activeNavItem, setActiveNavItem] = useState('home');
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => window.localStorage.getItem(AUTH_STORAGE_KEY) === '1'
-  );
-  const [userName, setUserName] = useState(
-    () => window.localStorage.getItem(USER_STORAGE_KEY) || 'Aminata Doe'
-  );
-  const { theme, toggleTheme } = useTheme();
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getAccessToken()));
+  const [userName, setUserName] = useState(() => getDisplayNameFromUser(getStoredUser()));
+  const [userRoles, setUserRoles] = useState(() => getStoredRoles());
+  const [authHydrated, setAuthHydrated] = useState(false);
+  useTheme();
   const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
 
-  const t = translations[language] || translations.fr;
+  const t = translations.fr;
+  const isAdmin = userRoles.includes('admin');
+  const isOrganizer = isAdmin || userRoles.includes('organizer');
+  const isSeller = isAdmin || userRoles.includes('seller');
 
   const scrollToSection = (sectionId, smooth = true) => {
     const target = document.getElementById(sectionId);
@@ -140,14 +165,25 @@ export default function App() {
 
     setIsAuthenticated(true);
     setUserName(normalizedName);
-    window.localStorage.setItem(AUTH_STORAGE_KEY, '1');
-    window.localStorage.setItem(USER_STORAGE_KEY, normalizedName);
     window.location.href = redirectPath;
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const refreshToken = getRefreshToken();
+
+    try {
+      if (refreshToken) {
+        await authApi.logout(refreshToken);
+      }
+    } catch {
+      // The session is cleared locally regardless of backend logout result.
+    }
+
+    clearSession();
+    setCartCount(0);
     setIsAuthenticated(false);
-    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    setUserName('Utilisateur');
+    setUserRoles([]);
     window.location.href = '/';
   };
 
@@ -165,6 +201,65 @@ export default function App() {
 
     return () => window.clearTimeout(timer);
   }, [currentPath, isAuthenticated]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function hydrateAuth() {
+      const token = getAccessToken();
+
+      if (!token) {
+        if (active) {
+          setUserRoles([]);
+          setAuthHydrated(true);
+        }
+        return;
+      }
+
+      try {
+        const me = await authApi.me();
+        updateSessionUser(me);
+
+        if (!active) {
+          return;
+        }
+
+        setUserName(getDisplayNameFromUser(me));
+        setUserRoles(Array.isArray(me.roles) ? me.roles : []);
+        setIsAuthenticated(true);
+        await refreshCartCount();
+      } catch {
+        clearSession();
+        setCartCount(0);
+
+        if (!active) {
+          return;
+        }
+
+        setIsAuthenticated(false);
+        setUserName('Utilisateur');
+        setUserRoles([]);
+      } finally {
+        if (active) {
+          setAuthHydrated(true);
+        }
+      }
+    }
+
+    void hydrateAuth();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!authHydrated) {
+    return (
+      <div className="app-shell">
+        <div className="h-screen w-full bg-white" />
+      </div>
+    );
+  }
 
   let pageContent;
 
@@ -198,7 +293,17 @@ export default function App() {
     pageContent = <CandidateDetailsPage />;
   } else if (isAuthenticated && currentPath === '/jersey-details') {
     pageContent = <JerseyDetailsPage />;
-  } else if (isAuthenticated && ['/profile', '/tickets', '/orders'].includes(currentPath)) {
+  } else if (isAuthenticated && currentPath === '/orders') {
+    pageContent = <OrdersPage />;
+  } else if (isAuthenticated && currentPath === '/profile') {
+    pageContent = <ProfileDashboardPage />;
+  } else if (isAuthenticated && currentPath === '/organizer-space') {
+    pageContent = <OrganizerSpacePage />;
+  } else if (isAuthenticated && currentPath === '/seller-space') {
+    pageContent = <SellerSpacePage />;
+  } else if (isAuthenticated && currentPath === '/admin-space') {
+    pageContent = <AdminSpacePage />;
+  } else if (isAuthenticated && currentPath === '/tickets') {
     pageContent = (
       <main className="section-wrapper py-10">
         <section className="rounded-3xl border border-white/10 bg-slate-900/60 p-8 text-center shadow-soft light:border-slate-200 light:bg-white">
@@ -227,16 +332,17 @@ export default function App() {
   return (
     <div className="app-shell">
       <Navbar
-        language={language}
-        onLanguageChange={setLanguage}
-        theme={theme}
-        onThemeToggle={toggleTheme}
         navText={t.nav}
         brand={BRAND_NAME}
         activeItem={resolvedActiveNavItem}
         onActiveItemChange={handleNavItemChange}
         isAuthenticated={isAuthenticated}
         userName={userName}
+        spaceFlags={{
+          organizer: isOrganizer,
+          seller: isSeller,
+          admin: isAdmin
+        }}
         onLoginClick={handleLoginNavigate}
         onSignupClick={handleSignupNavigate}
         onLogout={handleLogout}

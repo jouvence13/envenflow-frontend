@@ -1,142 +1,96 @@
-import { useMemo, useState } from 'react';
-import { CalendarDays, MapPin, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { CalendarDays, Loader2, MapPin, Search } from 'lucide-react';
+import { listPublicEvents } from '../lib/accountClient';
 
 const categoryFilters = [
   'Toutes',
   'Concerts',
   'Festivals',
   'Soirees',
-  'Sports',
+  'Sportif',
   'Conferences',
   'Theatre',
   'Cinema',
   'Formations',
   'Gastronomie',
-  'Lifestyle'
+  'Style de vie'
 ];
 
-const events = [
-  {
-    id: 'evt-1',
-    title: 'Afrobeat Night Experience',
-    category: 'Soirees',
-    date: '18 Avril 2026',
-    location: 'Cotonou',
-    price: '12 000 FCFA',
-    featured: true,
-    past: false,
-    image:
-      'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-2',
-    title: 'Benin Food & Taste Festival',
-    category: 'Gastronomie',
-    date: '03 Mai 2026',
-    location: 'Porto-Novo',
-    price: 'Gratuit',
-    featured: true,
-    past: false,
-    image:
-      'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-3',
-    title: 'Forum Digital Afrique',
-    category: 'Conferences',
-    date: '22 Mai 2026',
-    location: 'Abidjan',
-    price: '25 000 FCFA',
-    featured: false,
-    past: false,
-    image:
-      'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-4',
-    title: 'Grand Derby Coton Sport',
-    category: 'Sports',
-    date: '27 Mai 2026',
-    location: 'Douala',
-    price: '8 000 FCFA',
-    featured: false,
-    past: false,
-    image:
-      'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-5',
-    title: 'Masterclass Product Design',
-    category: 'Formations',
-    date: '30 Mai 2026',
-    location: 'Lome',
-    price: '15 000 FCFA',
-    featured: false,
-    past: false,
-    image:
-      'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-6',
-    title: 'Cinema Open Air Classics',
-    category: 'Cinema',
-    date: '05 Juin 2026',
-    location: 'Dakar',
-    price: '5 000 FCFA',
-    featured: false,
-    past: false,
-    image:
-      'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-7',
-    title: 'Festival Urbain de Lagos',
-    category: 'Festivals',
-    date: '12 Fev 2026',
-    location: 'Lagos',
-    price: '18 000 FCFA',
-    featured: false,
-    past: true,
-    image:
-      'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-8',
-    title: 'Soiree Premium White Party',
-    category: 'Lifestyle',
-    date: '20 Jan 2026',
-    location: 'Accra',
-    price: '22 000 FCFA',
-    featured: false,
-    past: true,
-    image:
-      'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-9',
-    title: 'Theatre d\'impro en direct',
-    category: 'Theatre',
-    date: '11 Mars 2026',
-    location: 'Cotonou',
-    price: '7 000 FCFA',
-    featured: true,
-    past: true,
-    image:
-      'https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    id: 'evt-10',
-    title: 'Live Concert Symphonique',
-    category: 'Concerts',
-    date: '15 Juin 2026',
-    location: 'Kigali',
-    price: '16 000 FCFA',
-    featured: true,
-    past: false,
-    image:
-      'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80'
-  }
+const ADMIN_EVENTS_ORGANIZATION_SLUG = 'admin-event-hub';
+
+const fallbackImages = [
+  'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1200&q=80'
 ];
+
+function formatDate(input) {
+  if (!input) {
+    return 'Date a confirmer';
+  }
+
+  const value = new Date(input);
+
+  if (Number.isNaN(value.getTime())) {
+    return 'Date a confirmer';
+  }
+
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  }).format(value);
+}
+
+function normalizeCategory(input) {
+  if (!input || typeof input !== 'string') {
+    return 'Concerts';
+  }
+
+  const normalized = input.trim();
+  return categoryFilters.includes(normalized) ? normalized : 'Concerts';
+}
+
+function numberValue(value, fallback = 0) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function formatPrice(rawEvent) {
+  if (!Array.isArray(rawEvent.ticketTypes) || rawEvent.ticketTypes.length === 0) {
+    return 'Gratuit';
+  }
+
+  const prices = rawEvent.ticketTypes
+    .map((item) => numberValue(item.price, NaN))
+    .filter((value) => Number.isFinite(value));
+
+  if (!prices.length) {
+    return 'Gratuit';
+  }
+
+  const minPrice = Math.min(...prices);
+  return `${new Intl.NumberFormat('fr-FR').format(minPrice)} FCFA`;
+}
+
+function normalizeEvent(rawEvent, index = 0) {
+  const startsAt = rawEvent.startAt ? new Date(rawEvent.startAt) : null;
+  const now = new Date();
+
+  return {
+    id: rawEvent.id,
+    slug: rawEvent.slug,
+    title: rawEvent.title,
+    category: normalizeCategory(rawEvent.shortDescription),
+    date: formatDate(rawEvent.startAt),
+    location: rawEvent.location || 'Lieu a confirmer',
+    price: formatPrice(rawEvent),
+    featured: Boolean(rawEvent.isFeatured),
+    past: rawEvent.status === 'COMPLETED' || (startsAt ? startsAt < now : false),
+    image: fallbackImages[index % fallbackImages.length]
+  };
+}
 
 function EventCard({ event }) {
   return (
@@ -167,14 +121,14 @@ function EventCard({ event }) {
           </p>
         </div>
 
-        <p className="text-sm font-semibold text-cyan-200 light:text-cyan-700">{event.price}</p>
+        <p className="text-sm font-semibold text-brand-300 light:text-brand-700">{event.price}</p>
 
         <button
           type="button"
           onClick={() => {
             window.location.href = '/event-details';
           }}
-          className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sm font-semibold text-slate-100 transition hover:border-white/25 hover:bg-white/10 hover:text-white light:border-slate-300 light:bg-white light:text-slate-700 light:hover:bg-slate-50"
+          className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-red-600 text-sm font-semibold text-white transition hover:bg-red-700"
         >
           Voir details
         </button>
@@ -184,8 +138,51 @@ function EventCard({ event }) {
 }
 
 export default function EventsPage() {
+  const [events, setEvents] = useState([]);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('Toutes');
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadEvents() {
+      setLoading(true);
+      setErrorMessage('');
+
+      try {
+        const payload = await listPublicEvents({
+          page: 1,
+          limit: 200,
+          organizationSlug: ADMIN_EVENTS_ORGANIZATION_SLUG
+        });
+
+        if (!active) {
+          return;
+        }
+
+        const rows = Array.isArray(payload?.data) ? payload.data : [];
+        setEvents(rows.map((item, index) => normalizeEvent(item, index)));
+      } catch {
+        if (!active) {
+          return;
+        }
+
+        setErrorMessage('Impossible de charger les evenements pour le moment.');
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadEvents();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
@@ -197,7 +194,7 @@ export default function EventsPage() {
 
       return matchesCategory && matchesQuery;
     });
-  }, [activeCategory, query]);
+  }, [activeCategory, query, events]);
 
   const featuredEvents = filteredEvents.filter((event) => event.featured);
   const pastEvents = filteredEvents.filter((event) => event.past);
@@ -207,7 +204,7 @@ export default function EventsPage() {
       <section className="rounded-3xl border border-white/10 bg-slate-900/60 p-6 text-center shadow-soft light:border-slate-200 light:bg-white sm:p-8">
         <h1 className="text-3xl font-bold text-white light:text-slate-900 sm:text-4xl">Tous les evenements</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm muted-text sm:text-base">
-          Decouvrez les meilleurs evenements pres de chez vous
+          Evenements charges depuis votre organisation admin.
         </p>
 
         <div className="mx-auto mt-6 max-w-2xl">
@@ -240,6 +237,21 @@ export default function EventsPage() {
           ))}
         </div>
       </section>
+
+      {errorMessage ? (
+        <section className="rounded-2xl border border-rose-300/35 bg-rose-500/12 p-4 text-sm text-rose-100 light:border-rose-300 light:bg-rose-100 light:text-rose-700">
+          {errorMessage}
+        </section>
+      ) : null}
+
+      {loading ? (
+        <section className="rounded-2xl border border-white/10 bg-slate-900/60 p-5 text-sm text-slate-300 light:border-slate-200 light:bg-white light:text-slate-600">
+          <p className="inline-flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Chargement des evenements...
+          </p>
+        </section>
+      ) : null}
 
       <section className="space-y-4">
         <header className="flex items-center justify-between gap-3">

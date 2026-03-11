@@ -28,7 +28,7 @@ function TicketRow({ ticket, onDecrease, onIncrease }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h4 className="text-sm font-bold text-white light:text-slate-900">{ticket.title}</h4>
-          <p className="mt-1 text-xs font-semibold text-cyan-200 light:text-cyan-700">{formatXof(ticket.price)}</p>
+          <p className="mt-1 text-xs font-semibold text-brand-300 light:text-brand-700">{formatXof(ticket.price)}</p>
         </div>
         <span className="rounded-full bg-slate-900/75 px-2 py-1 text-[11px] font-semibold text-slate-200 light:bg-slate-100 light:text-slate-700">
           {ticket.available} disponibles

@@ -256,7 +256,7 @@ export default function LivesPage() {
               <button
                 type="button"
                 onClick={handleTicketPurchase}
-                className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-violet-600 text-sm font-semibold text-white transition hover:bg-violet-500"
+                className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700"
               >
                 {primaryButtonLabel}
               </button>
@@ -276,7 +276,7 @@ export default function LivesPage() {
               const ticketCard = document.getElementById('ticket-card');
               ticketCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }}
-            className="mt-3 inline-flex h-10 items-center justify-center rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white transition hover:bg-violet-500"
+            className="mt-3 inline-flex h-10 items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700"
           >
             Acheter un billet
           </button>
@@ -292,7 +292,7 @@ export default function LivesPage() {
               <button
                 type="button"
                 onClick={handleJoinLive}
-                className="mt-3 inline-flex h-10 items-center justify-center rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white transition hover:bg-violet-500"
+                className="mt-3 inline-flex h-10 items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700"
               >
                 Rejoindre le live
               </button>
@@ -351,7 +351,7 @@ export default function LivesPage() {
                       />
                       <button
                         type="submit"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white transition hover:bg-brand-700"
                       >
                         <Send className="h-4 w-4" />
                       </button>

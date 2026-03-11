@@ -3,13 +3,7 @@ import { useEffect, useState } from 'react';
 const STORAGE_KEY = 'evenflow-theme';
 
 function getInitialTheme() {
-  const saved = window.localStorage.getItem(STORAGE_KEY);
-
-  if (saved === 'light' || saved === 'dark') {
-    return saved;
-  }
-
-  return 'dark';
+  return 'light';
 }
 
 export default function useTheme() {

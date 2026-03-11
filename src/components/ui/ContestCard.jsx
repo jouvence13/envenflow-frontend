@@ -13,7 +13,7 @@ export default function ContestCard({ contest, language, voteLabel, discoverLabe
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
         <div className="absolute left-3 top-3 flex gap-2 text-[11px] font-semibold">
-          <span className="rounded-full border border-cyan-300/40 bg-cyan-500/20 px-3 py-1 text-cyan-100">
+          <span className="rounded-full border border-red-300/40 bg-red-500/20 px-3 py-1 text-red-100">
             {contest.category[language]}
           </span>
           <span className="rounded-full border border-brand-300/40 bg-brand-500/20 px-3 py-1 text-brand-100">
@@ -33,7 +33,7 @@ export default function ContestCard({ contest, language, voteLabel, discoverLabe
 
         <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-300 light:text-slate-700">
           <p className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 light:border-slate-200 light:bg-slate-50">
-            <UsersRound className="h-3.5 w-3.5 text-cyan-300 light:text-cyan-600" />
+            <UsersRound className="h-3.5 w-3.5 text-brand-300" />
             {contest.candidates} candidats
           </p>
           <p className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 light:border-slate-200 light:bg-slate-50">
@@ -42,7 +42,7 @@ export default function ContestCard({ contest, language, voteLabel, discoverLabe
           </p>
         </div>
 
-        <Button size="sm" className="mt-auto w-full">
+        <Button size="sm" className="mt-auto w-full bg-red-600 hover:bg-red-700">
           {discoverLabel}
         </Button>
       </div>

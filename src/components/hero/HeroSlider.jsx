@@ -109,7 +109,12 @@ export default function HeroSlider({ slides, language }) {
                 {slides[activeIndex].description[language]}
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Button size="lg">{slides[activeIndex].primaryCta[language]}</Button>
+                <Button
+                  size="lg"
+                  className="bg-red-600 hover:bg-red-700 focus-visible:ring-red-300"
+                >
+                  {slides[activeIndex].primaryCta[language]}
+                </Button>
                 <Button size="lg" variant="secondary">
                   {slides[activeIndex].secondaryCta[language]}
                 </Button>

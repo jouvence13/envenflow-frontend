@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Building2,
   CalendarDays,
   ChevronDown,
   Home,
   LogOut,
   Menu,
   Radio,
+  Shield,
   Shirt,
   ShoppingBag,
   ShoppingCart,
@@ -16,9 +18,9 @@ import {
   X
 } from 'lucide-react';
 import Button from '../ui/Button';
-import ThemeToggle from '../ui/ThemeToggle';
-import LanguageSwitch from '../ui/LanguageSwitch';
+import BrandLogo from '../ui/BrandLogo';
 import { getCartCount, SHOP_CART_UPDATED_EVENT } from '../../data/shopFlow';
+import { refreshCartCount } from '../../lib/shopClient';
 
 const navConfig = [
   { id: 'home', icon: Home, key: 'home' },
@@ -29,7 +31,7 @@ const navConfig = [
   { id: 'shop', icon: Store, key: 'shop' }
 ];
 
-const profileMenuItems = [
+const baseProfileMenuItems = [
   { id: 'profile', label: 'Mon profil', icon: User, path: '/profile' },
   { id: 'tickets', label: 'Mes billets', icon: Ticket, path: '/tickets' },
   { id: 'orders', label: 'Mes commandes', icon: ShoppingBag, path: '/orders' }
@@ -46,10 +48,6 @@ function getInitials(name) {
 }
 
 export default function Navbar({
-  language,
-  onLanguageChange,
-  theme,
-  onThemeToggle,
   navText,
   brand,
   activeItem,
@@ -59,14 +57,48 @@ export default function Navbar({
   onLoginClick,
   onSignupClick,
   onLogout,
-  onProfileNavigate
+  onProfileNavigate,
+  spaceFlags = { organizer: false, seller: false, admin: false }
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [cartCount, setCartCount] = useState(() => getCartCount());
   const profileMenuRef = useRef(null);
+  const loginLabel = 'Connexion';
 
   const userInitials = useMemo(() => getInitials(userName), [userName]);
+  const profileMenuItems = useMemo(() => {
+    const items = [...baseProfileMenuItems];
+
+    if (spaceFlags.organizer) {
+      items.push({
+        id: 'organizer-space',
+        label: 'Espace organisateur',
+        icon: Building2,
+        path: '/organizer-space'
+      });
+    }
+
+    if (spaceFlags.seller) {
+      items.push({
+        id: 'seller-space',
+        label: 'Espace vendeur',
+        icon: Store,
+        path: '/seller-space'
+      });
+    }
+
+    if (spaceFlags.admin) {
+      items.push({
+        id: 'admin-space',
+        label: 'Espace admin',
+        icon: Shield,
+        path: '/admin-space'
+      });
+    }
+
+    return items;
+  }, [spaceFlags.admin, spaceFlags.organizer, spaceFlags.seller]);
 
   useEffect(() => {
     if (!profileOpen) {
@@ -95,20 +127,39 @@ export default function Navbar({
   }, [profileOpen]);
 
   useEffect(() => {
+    let active = true;
+
     const syncCartCount = () => {
       setCartCount(getCartCount());
     };
 
+    async function syncFromBackend() {
+      if (!isAuthenticated) {
+        if (active) {
+          setCartCount(0);
+        }
+        return;
+      }
+
+      const nextCount = await refreshCartCount();
+
+      if (active) {
+        setCartCount(nextCount);
+      }
+    }
+
     syncCartCount();
+    void syncFromBackend();
 
     window.addEventListener('storage', syncCartCount);
     window.addEventListener(SHOP_CART_UPDATED_EVENT, syncCartCount);
 
     return () => {
+      active = false;
       window.removeEventListener('storage', syncCartCount);
       window.removeEventListener(SHOP_CART_UPDATED_EVENT, syncCartCount);
     };
-  }, []);
+  }, [isAuthenticated]);
 
   const handleItemClick = (id) => {
     onActiveItemChange(id);
@@ -171,22 +222,10 @@ export default function Navbar({
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-slate-950/65 backdrop-blur-xl light:border-slate-200 light:bg-white/90">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-red-100 border-t-2 border-t-red-600 bg-white/95 backdrop-blur-xl">
       <div className="section-wrapper">
-        <nav className="flex h-20 items-center justify-between gap-4" aria-label="Main navigation">
-          <button
-            type="button"
-            onClick={() => handleItemClick('home')}
-            className="notranslate inline-flex items-center gap-3"
-            translate="no"
-          >
-            <span className="relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-500 via-cyan-400 to-violet-500 font-display text-lg font-bold text-white shadow-premium">
-              X
-            </span>
-            <span className="text-lg font-bold tracking-tight text-white light:text-slate-900" translate="no">
-              {brand}
-            </span>
-          </button>
+        <nav className="flex h-20 items-center justify-between gap-4" aria-label="Navigation principale">
+          <BrandLogo brand={brand} size="sm" onClick={() => handleItemClick('home')} />
 
           <ul className="hidden items-center gap-1 lg:flex">
             {navConfig.map((item) => {
@@ -200,8 +239,8 @@ export default function Navbar({
                     onClick={() => handleItemClick(item.id)}
                     className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold tracking-wide transition ${
                       active
-                        ? 'bg-brand-500/20 text-brand-100 light:bg-brand-100 light:text-brand-700'
-                        : 'text-slate-300 hover:bg-white/10 hover:text-white light:text-slate-700 light:hover:bg-slate-100'
+                        ? 'bg-red-50 text-red-700'
+                        : 'text-slate-600 hover:bg-red-50 hover:text-red-700'
                     }`}
                     aria-current={active ? 'page' : undefined}
                   >
@@ -214,31 +253,29 @@ export default function Navbar({
           </ul>
 
           <div className="hidden items-center gap-2 lg:flex">
-            <ThemeToggle theme={theme} onToggle={onThemeToggle} />
             <button
               type="button"
               onClick={handleCartClick}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-brand-100 transition hover:border-brand-300/60 hover:text-white light:border-slate-300 light:bg-white light:text-slate-700"
-              aria-label="Cart"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-red-200 bg-white text-slate-700 transition hover:border-red-400 hover:text-red-700"
+              aria-label="Panier"
             >
               <ShoppingCart className="h-4.5 w-4.5" />
               {cartCount > 0 ? (
-                <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-blue-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {cartCount > 99 ? '99+' : cartCount}
                 </span>
               ) : null}
             </button>
-            <LanguageSwitch language={language} onChange={onLanguageChange} />
             {isAuthenticated ? (
               <div className="relative" ref={profileMenuRef}>
                 <button
                   type="button"
                   onClick={() => setProfileOpen((previous) => !previous)}
-                  className="inline-flex max-w-[220px] min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-slate-100 transition hover:border-white/25 hover:bg-white/10 light:border-slate-300 light:bg-white light:text-slate-700"
+                  className="inline-flex max-w-[220px] min-w-0 items-center gap-2 rounded-xl border border-red-200 bg-white px-2.5 py-1.5 text-slate-700 transition hover:border-red-400 hover:bg-red-50"
                   aria-expanded={profileOpen}
                   aria-haspopup="menu"
                 >
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-brand-500/30 text-xs font-bold text-white light:bg-brand-100 light:text-brand-700">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
                     {userInitials}
                   </span>
                   <span className="hidden min-w-0 max-w-[120px] truncate text-sm font-semibold xl:block">{userName}</span>
@@ -246,7 +283,7 @@ export default function Navbar({
                 </button>
 
                 {profileOpen ? (
-                  <div className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-white/10 bg-slate-900/95 p-2 shadow-premium backdrop-blur-lg light:border-slate-200 light:bg-white">
+                  <div className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-red-100 bg-white p-2 shadow-soft">
                     {profileMenuItems.map((item) => {
                       const Icon = item.icon;
 
@@ -255,7 +292,7 @@ export default function Navbar({
                           key={item.id}
                           type="button"
                           onClick={() => handleProfileItemClick(item.path)}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white light:text-slate-700 light:hover:bg-slate-100"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-red-50 hover:text-red-700"
                         >
                           <Icon className="h-4 w-4" aria-hidden="true" />
                           {item.label}
@@ -263,12 +300,12 @@ export default function Navbar({
                       );
                     })}
 
-                    <div className="my-1 border-t border-white/10 light:border-slate-200" />
+                    <div className="my-1 border-t border-red-100" />
 
                     <button
                       type="button"
                       onClick={handleLogoutClick}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-200 transition hover:bg-rose-500/10 hover:text-rose-100 light:text-rose-700 light:hover:bg-rose-50"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50"
                     >
                       <LogOut className="h-4 w-4" aria-hidden="true" />
                       Deconnexion
@@ -281,11 +318,15 @@ export default function Navbar({
                 <button
                   type="button"
                   onClick={handleLoginClick}
-                  className="px-2 text-sm font-semibold text-slate-200 transition hover:text-white light:text-slate-700 light:hover:text-slate-900"
+                  className="px-2 text-sm font-semibold text-slate-700 transition hover:text-red-700"
                 >
-                  {navText.login}
+                  {loginLabel}
                 </button>
-                <Button size="sm" onClick={handleSignupClick}>
+                <Button
+                  size="sm"
+                  onClick={handleSignupClick}
+                  className="bg-red-600 hover:bg-red-700 focus-visible:ring-red-300"
+                >
                   {navText.signup}
                 </Button>
               </>
@@ -293,12 +334,11 @@ export default function Navbar({
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
-            <ThemeToggle theme={theme} onToggle={onThemeToggle} />
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-100 light:border-slate-300 light:bg-white light:text-slate-700"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-red-200 bg-white text-slate-700"
               onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
               aria-expanded={mobileOpen}
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -309,7 +349,7 @@ export default function Navbar({
         <div
           className={`overflow-hidden transition-all duration-300 lg:hidden ${mobileOpen ? 'max-h-[520px] pb-4' : 'max-h-0'}`}
         >
-          <div className="glass-card space-y-3 p-4">
+          <div className="space-y-3 rounded-2xl border border-red-100 bg-white p-4 shadow-soft">
             <ul className="space-y-1">
               {navConfig.map((item) => {
                 const Icon = item.icon;
@@ -322,8 +362,8 @@ export default function Navbar({
                       onClick={() => handleItemClick(item.id)}
                       className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${
                         active
-                          ? 'bg-brand-500/20 text-brand-100 light:bg-brand-100 light:text-brand-700'
-                          : 'text-slate-200 hover:bg-white/10 light:text-slate-700 light:hover:bg-slate-100'
+                          ? 'bg-red-50 text-red-700'
+                          : 'text-slate-700 hover:bg-red-50 hover:text-red-700'
                       }`}
                     >
                       <Icon className="h-4 w-4" />
@@ -334,17 +374,16 @@ export default function Navbar({
               })}
             </ul>
 
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3 light:border-slate-200">
-              <LanguageSwitch language={language} onChange={onLanguageChange} />
+            <div className="flex items-center justify-end gap-3 border-t border-red-100 pt-3">
               <button
                 type="button"
                 onClick={handleCartClick}
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-brand-100 light:border-slate-300 light:bg-white light:text-slate-700"
-                aria-label="Cart"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-red-200 bg-white text-slate-700"
+                aria-label="Panier"
               >
                 <ShoppingCart className="h-4.5 w-4.5" />
                 {cartCount > 0 ? (
-                  <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-blue-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                     {cartCount > 99 ? '99+' : cartCount}
                   </span>
                 ) : null}
@@ -352,14 +391,14 @@ export default function Navbar({
             </div>
 
             {isAuthenticated ? (
-              <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 light:border-slate-200 light:bg-slate-50">
+              <div className="space-y-2 rounded-xl border border-red-100 bg-white p-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-brand-500/30 text-xs font-bold text-white light:bg-brand-100 light:text-brand-700">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
                     {userInitials}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-white light:text-slate-900">{userName}</p>
-                    <p className="text-xs text-slate-400 light:text-slate-500">Compte Evenflow</p>
+                    <p className="truncate text-sm font-semibold text-slate-900">{userName}</p>
+                    <p className="text-xs text-slate-500">Compte Evenflow</p>
                   </div>
                 </div>
 
@@ -372,7 +411,7 @@ export default function Navbar({
                         key={item.id}
                         type="button"
                         onClick={() => handleProfileItemClick(item.path)}
-                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white light:text-slate-700 light:hover:bg-slate-100"
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-red-50 hover:text-red-700"
                       >
                         <Icon className="h-4 w-4" />
                         {item.label}
@@ -383,7 +422,7 @@ export default function Navbar({
                   <button
                     type="button"
                     onClick={handleLogoutClick}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-rose-200 transition hover:bg-rose-500/10 hover:text-rose-100 light:text-rose-700 light:hover:bg-rose-50"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50"
                   >
                     <LogOut className="h-4 w-4" />
                     Deconnexion
@@ -393,9 +432,13 @@ export default function Navbar({
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="secondary" size="sm" onClick={handleLoginClick}>
-                  {navText.login}
+                  {loginLabel}
                 </Button>
-                <Button size="sm" onClick={handleSignupClick}>
+                <Button
+                  size="sm"
+                  onClick={handleSignupClick}
+                  className="bg-red-600 hover:bg-red-700 focus-visible:ring-red-300"
+                >
                   {navText.signup}
                 </Button>
               </div>

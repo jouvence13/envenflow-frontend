@@ -44,18 +44,18 @@ export default function EventCard({ event, language, labels, mode = 'featured' }
             </span>
           </p>
           <p className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-cyan-300 light:text-cyan-600" aria-hidden="true" />
+            <MapPin className="h-4 w-4 text-brand-300" aria-hidden="true" />
             <span className="line-clamp-1">{event.location[language]}</span>
           </p>
           <p className="flex items-center gap-2">
-            <Ticket className="h-4 w-4 text-emerald-300 light:text-emerald-600" aria-hidden="true" />
+            <Ticket className="h-4 w-4 text-brand-300" aria-hidden="true" />
             <span className="line-clamp-1">{event.price[language]}</span>
           </p>
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-          {isPast ? <span className="text-xs font-semibold uppercase tracking-wider text-amber-300">{labels.pastEvent}</span> : null}
-          <Button variant={isPast ? 'secondary' : 'primary'} size="sm" className="ml-auto">
+          {isPast ? <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">{labels.pastEvent}</span> : null}
+          <Button variant="primary" size="sm" className="ml-auto bg-red-600 hover:bg-red-700">
             {labels.discover}
           </Button>
         </div>

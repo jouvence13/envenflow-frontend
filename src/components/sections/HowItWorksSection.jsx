@@ -1,65 +1,96 @@
-import { CreditCard, Globe, QrCode } from 'lucide-react';
+import { Mail, QrCode, Search, Ticket } from 'lucide-react';
 
 const steps = [
   {
-    id: 1,
-    title: 'Trouvez votre événement',
-    description: "Parcourez notre catalogue d'événements par catégorie, ville ou date",
-    icon: Globe
+    id: '01',
+    eyebrow: "TROUVEZ L'INSPIRATION",
+    title: 'EXPLOREZ',
+    description:
+      "Parcourez notre catalogue d'evenements exclusifs et decouvrez celui qui fera battre votre coeur.",
+    icon: Search
   },
   {
-    id: 2,
-    title: 'Payez en toute sécurité',
-    description: 'Mobile Money (MTN, Moov, Wave) ou carte bancaire, vous avez le choix',
-    icon: CreditCard
+    id: '02',
+    eyebrow: 'PAIEMENT SECURISE',
+    title: 'RESERVEZ',
+    description: 'Choisissez votre billet et reglez en toute securite via Mobile Money ou carte bancaire.',
+    icon: Ticket
   },
   {
-    id: 3,
-    title: 'Recevez votre billet',
-    description: 'Votre billet avec QR code arrive instantanément par email et dans votre compte',
+    id: '03',
+    eyebrow: 'BILLET NUMERIQUE',
+    title: 'RECEVEZ',
+    description: 'Votre ticket QR Code unique arrive instantanement par email et sur votre tableau de bord.',
+    icon: Mail
+  },
+  {
+    id: '04',
+    eyebrow: "SCANNER A L'ENTREE",
+    title: 'PROFITEZ',
+    description: "Presentez simplement votre ecran a l'entree et plongez dans l'experience.",
     icon: QrCode
   }
 ];
 
 export default function HowItWorksSection() {
   return (
-    <section className="w-full bg-[#07122A] py-16 md:py-24">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-3xl font-bold text-white md:text-4xl">Comment ça marche ?</h2>
-          <p className="mt-3 text-sm text-slate-300 md:text-base">
-            Achetez vos billets en quelques clics, c&apos;est simple et rapide
-          </p>
-        </div>
+    <section className="w-full bg-white py-16 md:py-24">
+      <div className="relative mx-auto w-full max-w-[1400px] px-5 py-12 sm:px-8 md:px-12 md:py-16 lg:px-16">
+        <div
+          className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-red-500/12 blur-3xl"
+          aria-hidden="true"
+        />
 
-        <div className="relative mt-12">
+        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.26em] text-red-600 sm:text-xs">
+          VOTRE SUCCES EN 4 ETAPES SIMPLES
+        </p>
+
+        <h2 className="mt-5 text-center font-display text-[clamp(1.6rem,4vw,3rem)] font-extrabold uppercase leading-tight tracking-tight text-slate-900">
+          COMMENT CA <span className="text-red-600">MARCHE ?</span>
+        </h2>
+
+        <div className="relative mt-8 md:mt-10">
           <span
-            className="pointer-events-none absolute left-[18%] right-[18%] top-7 hidden border-t-2 border-dashed border-slate-500/45 md:block"
+            className="pointer-events-none absolute left-10 right-10 top-12 hidden border-t border-dashed border-slate-300 md:block"
             aria-hidden="true"
           />
 
-          <div className="grid gap-6 md:grid-cols-3 md:gap-8">
+          {/* Mobile: snap-scroll horizontal / Desktop: grid */}
+          <div className="flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-2 md:overflow-visible md:pb-0 xl:grid-cols-4 xl:gap-5">
             {steps.map((step) => {
               const Icon = step.icon;
 
               return (
                 <article
                   key={step.id}
-                  className="relative flex flex-col items-center px-2 py-2 text-center transition-transform duration-300 hover:-translate-y-1 md:px-4"
+                  className="group/step relative w-[78vw] max-w-[300px] shrink-0 snap-start text-center md:w-auto md:max-w-none md:shrink"
                 >
-                  <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-white shadow-premium">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
+                  <div className="relative mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-white bg-[#f9fafb] shadow-soft transition-colors duration-200 group-hover/step:bg-red-600">
+                    <Icon className="how-step-icon h-7 w-7 text-red-600 transition-colors duration-200 group-hover/step:text-white" aria-hidden="true" />
+                    <span className="absolute -right-2.5 -top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">
+                      {step.id}
+                    </span>
                   </div>
 
-                  <span className="mx-auto mt-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-blue-500 text-xs font-bold text-white">
-                    {step.id}
-                  </span>
-
-                  <h3 className="mt-4 text-xl font-semibold text-white">{step.title}</h3>
-                  <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-300">{step.description}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-red-600">
+                    {step.eyebrow}
+                  </p>
+                  <h3 className="mt-2 font-display text-2xl font-bold uppercase italic leading-tight text-slate-900 sm:text-3xl xl:text-2xl">
+                    {step.title}
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-slate-600">
+                    {step.description}
+                  </p>
                 </article>
               );
             })}
+          </div>
+
+          {/* Indicateurs dots — mobile uniquement */}
+          <div className="mt-4 flex justify-center gap-2 md:hidden" aria-hidden="true">
+            {steps.map((step) => (
+              <span key={step.id} className="h-1.5 w-6 rounded-full bg-red-200 first:bg-red-600" />
+            ))}
           </div>
         </div>
       </div>

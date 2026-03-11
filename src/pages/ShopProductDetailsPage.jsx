@@ -1,37 +1,155 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CheckCircle2, MessageCircle, Minus, Plus, ShoppingBag, ShoppingCart } from 'lucide-react';
 import {
-  addToCart,
   buildWhatsAppUrl,
   formatPriceXof,
-  getSelectedShopProduct,
-  setSelectedShopProduct,
-  shopProducts
+  getSelectedShopProduct
 } from '../data/shopFlow';
+import {
+  addItemToCart,
+  getMarketplaceProductBySlug,
+  listMarketplaceProducts,
+  persistSelectedProduct
+} from '../lib/shopClient';
 
 export default function ShopProductDetailsPage() {
-  const product = useMemo(() => getSelectedShopProduct(), []);
+  const [product, setProduct] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [loadingProduct, setLoadingProduct] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [feedback, setFeedback] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const unitPrice = product.price;
+  useEffect(() => {
+    let active = true;
+
+    async function hydrateProduct() {
+      setLoadingProduct(true);
+      setLoadError('');
+
+      const selected = getSelectedShopProduct();
+
+      try {
+        const products = await listMarketplaceProducts({ limit: 12, page: 1 });
+        let resolved = null;
+
+        if (selected?.slug) {
+          try {
+            resolved = await getMarketplaceProductBySlug(selected.slug);
+          } catch {
+            resolved = null;
+          }
+        }
+
+        if (!resolved) {
+          resolved =
+            products.find((item) => item.slug && item.slug === selected?.slug) ||
+            products.find((item) => item.id === selected?.id) ||
+            products[0] ||
+            null;
+        }
+
+        if (!resolved || !active) {
+          if (active) {
+            setLoadError('Produit introuvable pour le moment.');
+          }
+          return;
+        }
+
+        setProduct(resolved);
+        persistSelectedProduct(resolved);
+        setRelatedProducts(products.filter((item) => item.id !== resolved.id).slice(0, 3));
+      } catch {
+        if (active) {
+          setLoadError('Impossible de charger ce produit.');
+        }
+      } finally {
+        if (active) {
+          setLoadingProduct(false);
+        }
+      }
+    }
+
+    void hydrateProduct();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const unitPrice = product?.price || 0;
   const totalPrice = unitPrice * quantity;
-  const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price);
+  const hasDiscount = useMemo(
+    () => Boolean(product?.oldPrice && product.oldPrice > product.price),
+    [product]
+  );
 
-  const handleBuyNow = () => {
-    addToCart(product.id, quantity);
+  const handleBuyNow = async () => {
+    if (!product) {
+      return;
+    }
+
+    setSubmitting(true);
+    setFeedback('');
+
+    try {
+      await addItemToCart(product.id, quantity);
+    } catch {
+      setFeedback('Connexion requise pour finaliser cet achat.');
+      setSubmitting(false);
+      return;
+    }
+
     window.location.href = '/shop-checkout';
   };
 
-  const handleAddToCart = () => {
-    addToCart(product.id, quantity);
-    setFeedback('Produit ajoute au panier avec succes.');
+  const handleAddToCart = async () => {
+    if (!product) {
+      return;
+    }
+
+    setSubmitting(true);
+    setFeedback('');
+
+    try {
+      await addItemToCart(product.id, quantity);
+      setFeedback('Produit ajoute au panier avec succes.');
+    } catch {
+      setFeedback('Connexion requise pour ajouter ce produit au panier.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleWhatsAppOrder = () => {
+    if (!product) {
+      return;
+    }
+
     const url = buildWhatsAppUrl(product.name, quantity);
     window.open(url, '_blank', 'noopener,noreferrer');
   };
+
+  if (loadingProduct) {
+    return (
+      <main className="section-wrapper py-8">
+        <article className="rounded-2xl border border-white/10 bg-slate-900/60 p-5 text-sm text-slate-300 light:border-slate-200 light:bg-white light:text-slate-600">
+          Chargement du produit...
+        </article>
+      </main>
+    );
+  }
+
+  if (!product) {
+    return (
+      <main className="section-wrapper py-8">
+        <article className="rounded-2xl border border-rose-300/35 bg-rose-500/15 p-5 text-sm text-rose-100 light:border-rose-300 light:bg-rose-100 light:text-rose-700">
+          {loadError || 'Produit indisponible.'}
+        </article>
+      </main>
+    );
+  }
 
   return (
     <main className="section-wrapper py-8">
@@ -56,15 +174,12 @@ export default function ShopProductDetailsPage() {
           </article>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            {shopProducts
-              .filter((item) => item.id !== product.id)
-              .slice(0, 3)
-              .map((item) => (
+            {relatedProducts.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => {
-                    setSelectedShopProduct(item.id);
+                    persistSelectedProduct(item);
                     window.location.href = '/shop-product';
                   }}
                   className="group overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60 transition hover:border-blue-300/50 light:border-slate-200 light:bg-white"
@@ -120,6 +235,12 @@ export default function ShopProductDetailsPage() {
             <p className="mt-2 text-sm text-slate-300 light:text-slate-600">{product.description}</p>
           </article>
 
+          {loadError ? (
+            <p className="rounded-xl border border-rose-300/35 bg-rose-500/12 p-3 text-xs text-rose-100 light:border-rose-300 light:bg-rose-100 light:text-rose-700">
+              {loadError}
+            </p>
+          ) : null}
+
           <section>
             <p className="text-sm font-semibold text-white light:text-slate-900">Quantite</p>
             <div className="mt-2 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950/65 px-2 py-1.5 light:border-slate-200 light:bg-white">
@@ -150,7 +271,8 @@ export default function ShopProductDetailsPage() {
             <button
               type="button"
               onClick={handleBuyNow}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-500"
+              disabled={submitting || product.stock <= 0}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700"
             >
               <ShoppingBag className="h-4 w-4" />
               Acheter maintenant
@@ -159,7 +281,8 @@ export default function ShopProductDetailsPage() {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.03] text-sm font-semibold text-slate-200 transition hover:border-white/30 hover:bg-white/[0.1] light:border-slate-300 light:bg-slate-50 light:text-slate-700"
+              disabled={submitting || product.stock <= 0}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-red-600 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
             >
               <ShoppingCart className="h-4 w-4" />
               Ajouter au panier

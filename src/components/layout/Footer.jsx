@@ -8,6 +8,7 @@ import {
   Phone,
   Twitter
 } from 'lucide-react';
+import BrandLogo from '../ui/BrandLogo';
 
 const paymentMethods = [
   {
@@ -83,18 +84,11 @@ export default function Footer({ t, brand }) {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-white/10 bg-slate-950/60 py-16 light:border-slate-200 light:bg-white/80">
+    <footer className="border-t border-red-100 bg-white py-16">
       <div className="section-wrapper space-y-10">
         <div className="grid gap-8 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <div className="notranslate inline-flex items-center gap-3" translate="no">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-500 font-display text-lg font-bold text-white">
-                X
-              </span>
-              <span className="text-xl font-bold text-white light:text-slate-900" translate="no">
-                {brand}
-              </span>
-            </div>
+            <BrandLogo brand={brand} size="sm" />
 
             <p className="mt-4 max-w-md text-sm muted-text">{t.footer.description}</p>
 
@@ -115,13 +109,13 @@ export default function Footer({ t, brand }) {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-white light:text-slate-900">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-900">
               {t.footer.eventsTitle}
             </h3>
             <ul className="mt-4 space-y-2 text-sm muted-text">
               {t.footer.events.map((item) => (
                 <li key={item}>
-                  <a href="#" className="transition hover:text-white light:hover:text-slate-900">
+                  <a href="#" className="transition hover:text-red-700">
                     {item}
                   </a>
                 </li>
@@ -130,13 +124,13 @@ export default function Footer({ t, brand }) {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-white light:text-slate-900">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-900">
               {t.footer.accountTitle}
             </h3>
             <ul className="mt-4 space-y-2 text-sm muted-text">
               {t.footer.account.map((item) => (
                 <li key={item}>
-                  <a href="#" className="transition hover:text-white light:hover:text-slate-900">
+                  <a href="#" className="transition hover:text-red-700">
                     {item}
                   </a>
                 </li>
@@ -145,13 +139,13 @@ export default function Footer({ t, brand }) {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-white light:text-slate-900">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-900">
               {t.footer.supportTitle}
             </h3>
             <ul className="mt-4 space-y-2 text-sm muted-text">
               {t.footer.support.map((item) => (
                 <li key={item}>
-                  <a href="#" className="transition hover:text-white light:hover:text-slate-900">
+                  <a href="#" className="transition hover:text-red-700">
                     {item}
                   </a>
                 </li>
@@ -160,15 +154,15 @@ export default function Footer({ t, brand }) {
           </div>
         </div>
 
-        <div className="space-y-3 rounded-2xl border border-transparent bg-white/5 p-4 light:border-transparent light:bg-slate-50">
-          <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200 light:text-slate-700">
+        <div className="space-y-3 rounded-2xl border border-red-100 bg-white p-4">
+          <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
             {t.footer.paymentsTitle}
           </h4>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
             {paymentMethods.map((method) => (
               <article
                 key={method.id}
-                className="flex h-16 flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-transparent px-2 light:border-slate-200 light:bg-transparent"
+                className="flex h-16 flex-col items-center justify-center gap-1 rounded-xl border border-red-100 bg-transparent px-2"
                 title={method.name}
               >
                 <img
@@ -188,7 +182,7 @@ export default function Footer({ t, brand }) {
                     event.currentTarget.src = getTextLogoFallback(method.name);
                   }}
                 />
-                <span className="text-center text-[10px] font-semibold leading-tight text-slate-200 light:text-slate-700">
+                <span className="text-center text-[10px] font-semibold leading-tight text-slate-700">
                   {method.name}
                 </span>
               </article>
@@ -196,9 +190,9 @@ export default function Footer({ t, brand }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-white/10 pt-6 text-sm text-slate-300 light:border-slate-200 light:text-slate-600 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 border-t border-red-100 pt-6 text-sm text-slate-600 md:flex-row md:items-center md:justify-between">
           <p className="notranslate" translate="no">
-            Copyright {currentYear} {brand}. All rights reserved.
+            Copyright {currentYear} {brand}. Tous droits reserves.
           </p>
           <p className="inline-flex items-center gap-1">
             {t.footer.madeWith}
@@ -213,7 +207,7 @@ export default function Footer({ t, brand }) {
                 <a
                   key={link.id}
                   href={link.href}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-100 transition hover:border-brand-300/50 hover:text-white light:border-slate-300 light:bg-white light:text-slate-700"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 bg-white text-slate-700 transition hover:border-red-500 hover:text-red-700"
                   aria-label={link.id}
                 >
                   <Icon className="h-4 w-4" />

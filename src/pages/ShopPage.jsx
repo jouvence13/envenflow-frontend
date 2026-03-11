@@ -1,19 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Eye, Search, ShoppingCart } from 'lucide-react';
 import {
-  addToCart,
   formatPriceXof,
-  getCartCount,
-  setSelectedShopProduct,
-  shopProducts
+  getCartCount
 } from '../data/shopFlow';
-
-const allCategories = [
-  'Toutes',
-  ...Array.from(new Set(shopProducts.map((product) => product.category)))
-];
+import { addItemToCart, listMarketplaceProducts, persistSelectedProduct } from '../lib/shopClient';
 
 export default function ShopPage() {
+  const [products, setProducts] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [categoryInput, setCategoryInput] = useState('Toutes');
   const [minInput, setMinInput] = useState('');
@@ -26,8 +22,13 @@ export default function ShopPage() {
   });
   const [cartCount, setCartCount] = useState(() => getCartCount());
 
+  const allCategories = useMemo(
+    () => ['Toutes', ...Array.from(new Set(products.map((product) => product.category)))],
+    [products]
+  );
+
   const filteredProducts = useMemo(() => {
-    return shopProducts.filter((product) => {
+    return products.filter((product) => {
       const normalizedSearch = filters.search.trim().toLowerCase();
       const matchesSearch =
         normalizedSearch.length === 0 ||
@@ -42,7 +43,41 @@ export default function ShopPage() {
 
       return matchesSearch && matchesCategory && matchesMin && matchesMax;
     });
-  }, [filters]);
+  }, [filters, products]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProducts() {
+      setLoadingProducts(true);
+      setLoadError('');
+
+      try {
+        const rows = await listMarketplaceProducts({ limit: 100, page: 1 });
+        if (!active) {
+          return;
+        }
+
+        setProducts(rows);
+      } catch {
+        if (!active) {
+          return;
+        }
+
+        setLoadError('Impossible de charger les produits pour le moment.');
+      } finally {
+        if (active) {
+          setLoadingProducts(false);
+        }
+      }
+    }
+
+    void loadProducts();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const applyFilters = () => {
     setFilters({
@@ -53,14 +88,20 @@ export default function ShopPage() {
     });
   };
 
-  const handleView = (productId) => {
-    setSelectedShopProduct(productId);
+  const handleView = (product) => {
+    persistSelectedProduct(product);
     window.location.href = '/shop-product';
   };
 
-  const handleBuy = (productId) => {
-    addToCart(productId, 1);
-    setCartCount(getCartCount());
+  const handleBuy = async (productId) => {
+    try {
+      const nextCount = await addItemToCart(productId, 1);
+      setCartCount(nextCount);
+    } catch {
+      setLoadError('Impossible d\'ajouter ce produit au panier.');
+      return;
+    }
+
     window.location.href = '/shop-checkout';
   };
 
@@ -81,7 +122,7 @@ export default function ShopPage() {
 
           <a
             href="/shop-checkout"
-            className="inline-flex items-center gap-2 rounded-xl border border-blue-300/35 bg-blue-500/20 px-4 py-2 text-sm font-semibold text-blue-100 transition hover:bg-blue-500/35"
+            className="inline-flex items-center gap-2 rounded-xl border border-red-300/50 bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
           >
             <ShoppingCart className="h-4 w-4" />
             Panier ({cartCount})
@@ -159,7 +200,7 @@ export default function ShopPage() {
             <button
               type="button"
               onClick={applyFilters}
-              className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-500"
+              className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700"
             >
               Appliquer
             </button>
@@ -170,7 +211,18 @@ export default function ShopPage() {
           <header className="rounded-3xl border border-white/10 bg-slate-900/60 p-5 shadow-soft light:border-slate-200 light:bg-white">
             <h2 className="text-2xl font-bold text-white light:text-slate-900">Shop list</h2>
             <p className="mt-1 text-sm muted-text">{filteredProducts.length} produit(s) trouve(s).</p>
+            {loadError ? (
+              <p className="mt-2 rounded-xl border border-rose-300/35 bg-rose-500/15 px-3 py-2 text-xs text-rose-100 light:text-rose-700">
+                {loadError}
+              </p>
+            ) : null}
           </header>
+
+          {loadingProducts ? (
+            <article className="rounded-2xl border border-white/10 bg-slate-900/60 p-5 text-sm text-slate-300 light:border-slate-200 light:bg-white light:text-slate-600">
+              Chargement des produits...
+            </article>
+          ) : null}
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredProducts.map((product) => {
@@ -214,7 +266,7 @@ export default function ShopPage() {
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <button
                         type="button"
-                        onClick={() => handleView(product.id)}
+                        onClick={() => handleView(product)}
                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.03] text-sm font-semibold text-slate-200 transition hover:border-white/30 hover:bg-white/[0.1] light:border-slate-300 light:bg-slate-50 light:text-slate-700"
                       >
                         <Eye className="h-4 w-4" />
@@ -223,7 +275,7 @@ export default function ShopPage() {
                       <button
                         type="button"
                         onClick={() => handleBuy(product.id)}
-                        className="inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-500"
+                        className="inline-flex h-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700"
                       >
                         Acheter
                       </button>

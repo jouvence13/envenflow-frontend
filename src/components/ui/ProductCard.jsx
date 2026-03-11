@@ -18,10 +18,10 @@ export default function ProductCard({ product, language, addToCartLabel }) {
 
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex min-h-[2.25rem] flex-wrap items-center gap-2 text-xs font-semibold">
-          <span className="rounded-full border border-cyan-300/30 bg-cyan-500/15 px-3 py-1 text-cyan-200 light:text-cyan-700">
+          <span className="rounded-full border border-red-300/40 bg-red-500/20 px-3 py-1 text-red-100">
             {product.category[language]}
           </span>
-          <span className="rounded-full border border-emerald-300/30 bg-emerald-500/15 px-3 py-1 text-emerald-200 light:text-emerald-700">
+          <span className="rounded-full border border-slate-300/35 bg-black/35 px-3 py-1 text-slate-100">
             {product.type[language]}
           </span>
         </div>
@@ -35,7 +35,7 @@ export default function ProductCard({ product, language, addToCartLabel }) {
           <span className="text-lg font-bold text-brand-200 light:text-brand-700">{product.newPrice}</span>
         </div>
 
-        <Button variant="secondary" size="sm" className="mt-auto w-full">
+        <Button variant="primary" size="sm" className="mt-auto w-full bg-red-600 hover:bg-red-700">
           <ShoppingCart className="h-4 w-4" aria-hidden="true" />
           {addToCartLabel}
           <Tag className="h-4 w-4" aria-hidden="true" />
