@@ -3,13 +3,23 @@ import Button from './Button';
 
 export default function EventCard({ event, language, labels, mode = 'featured' }) {
   const isPast = mode === 'past';
+  const title = event.title?.[language] || event.title?.fr || event.title || 'Evenement';
+  const location = event.location?.[language] || event.location?.fr || event.location || 'Lieu a confirmer';
+
+  const handleDiscover = () => {
+    if (!event.href) {
+      return;
+    }
+
+    window.location.href = event.href;
+  };
 
   return (
     <article className="group surface-card border-white/5 light:border-slate-200/45 flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-premium">
       <div className="relative h-52 overflow-hidden">
         <img
           src={event.image}
-          alt={event.title[language]}
+          alt={title}
           className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
           loading="lazy"
         />
@@ -32,7 +42,7 @@ export default function EventCard({ event, language, labels, mode = 'featured' }
 
       <div className="flex flex-1 flex-col gap-4 p-5">
         <h3 className="line-clamp-2 min-h-[3.5rem] text-lg font-bold text-white light:text-slate-900">
-          {event.title[language]}
+          {title}
         </h3>
 
         <div className="space-y-2 text-sm muted-text">
@@ -45,7 +55,7 @@ export default function EventCard({ event, language, labels, mode = 'featured' }
           </p>
           <p className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-brand-300" aria-hidden="true" />
-            <span className="line-clamp-1">{event.location[language]}</span>
+            <span className="line-clamp-1">{location}</span>
           </p>
           <p className="flex items-center gap-2">
             <Ticket className="h-4 w-4 text-brand-300" aria-hidden="true" />
@@ -55,7 +65,7 @@ export default function EventCard({ event, language, labels, mode = 'featured' }
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-2">
           {isPast ? <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">{labels.pastEvent}</span> : null}
-          <Button variant="primary" size="sm" className="ml-auto bg-red-600 hover:bg-red-700">
+          <Button variant="primary" size="sm" className="ml-auto bg-red-600 hover:bg-red-700" onClick={handleDiscover}>
             {labels.discover}
           </Button>
         </div>

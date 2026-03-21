@@ -19,10 +19,11 @@ import {
 } from 'lucide-react';
 import Button from '../ui/Button';
 import BrandLogo from '../ui/BrandLogo';
-import { getCartCount, SHOP_CART_UPDATED_EVENT } from '../../data/shopFlow';
+import { getCartCount, SHOP_CART_UPDATED_EVENT } from '../../lib/shopState';
 import { refreshCartCount } from '../../lib/shopClient';
+import { ORGANIZER_NAV_ITEMS } from '../../data/organizerNav';
 
-const navConfig = [
+const publicNavConfig = [
   { id: 'home', icon: Home, key: 'home' },
   { id: 'events', icon: CalendarDays, key: 'events' },
   { id: 'contests', icon: Trophy, key: 'contests' },
@@ -30,6 +31,20 @@ const navConfig = [
   { id: 'lives', icon: Radio, key: 'lives' },
   { id: 'shop', icon: Store, key: 'shop' }
 ];
+
+const organizerNavIconById = {
+  dashboard: Home,
+  events: CalendarDays,
+  tickets: Ticket,
+  lives: Radio,
+  contests: Trophy
+};
+
+const organizerNavConfig = ORGANIZER_NAV_ITEMS.map((item) => ({
+  id: item.id,
+  icon: organizerNavIconById[item.id] || Home,
+  label: item.title
+}));
 
 const baseProfileMenuItems = [
   { id: 'profile', label: 'Mon profil', icon: User, path: '/profile' },
@@ -52,6 +67,7 @@ export default function Navbar({
   brand,
   activeItem,
   onActiveItemChange,
+  navMode = 'public',
   isAuthenticated = false,
   userName = 'Utilisateur',
   onLoginClick,
@@ -65,6 +81,7 @@ export default function Navbar({
   const [cartCount, setCartCount] = useState(() => getCartCount());
   const profileMenuRef = useRef(null);
   const loginLabel = 'Connexion';
+  const navItems = navMode === 'organizer' ? organizerNavConfig : publicNavConfig;
 
   const userInitials = useMemo(() => getInitials(userName), [userName]);
   const profileMenuItems = useMemo(() => {
@@ -228,9 +245,10 @@ export default function Navbar({
           <BrandLogo brand={brand} size="sm" onClick={() => handleItemClick('home')} />
 
           <ul className="hidden items-center gap-1 lg:flex">
-            {navConfig.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeItem === item.id;
+              const label = item.label || navText?.[item.key] || item.id;
 
               return (
                 <li key={item.id}>
@@ -245,7 +263,7 @@ export default function Navbar({
                     aria-current={active ? 'page' : undefined}
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
-                    {navText[item.key]}
+                    {label}
                   </button>
                 </li>
               );
@@ -351,9 +369,10 @@ export default function Navbar({
         >
           <div className="space-y-3 rounded-2xl border border-red-100 bg-white p-4 shadow-soft">
             <ul className="space-y-1">
-              {navConfig.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeItem === item.id;
+                const label = item.label || navText?.[item.key] || item.id;
 
                 return (
                   <li key={item.id}>
@@ -367,7 +386,7 @@ export default function Navbar({
                       }`}
                     >
                       <Icon className="h-4 w-4" />
-                      {navText[item.key]}
+                      {label}
                     </button>
                   </li>
                 );

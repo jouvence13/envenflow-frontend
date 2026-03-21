@@ -25,7 +25,7 @@ export const categories = [
   },
   {
     id: 'sports',
-    label: { fr: 'Sports', en: 'Sports' },
+    label: { fr: 'Sportif', en: 'Sports' },
     icon: 'Trophy',
     accent: 'from-orange-500/25 to-red-500/25'
   },
@@ -46,5 +46,23 @@ export const categories = [
     label: { fr: 'Cinema', en: 'Cinema' },
     icon: 'Film',
     accent: 'from-emerald-500/25 to-cyan-500/25'
+  },
+  {
+    id: 'trainings',
+    label: { fr: 'Formations', en: 'Trainings' },
+    icon: 'GraduationCap',
+    accent: 'from-sky-500/25 to-brand-500/25'
+  },
+  {
+    id: 'food',
+    label: { fr: 'Gastronomie', en: 'Food' },
+    icon: 'UtensilsCrossed',
+    accent: 'from-amber-500/25 to-red-500/25'
+  },
+  {
+    id: 'lifestyle',
+    label: { fr: 'Style de vie', en: 'Lifestyle' },
+    icon: 'HeartHandshake',
+    accent: 'from-pink-500/25 to-rose-500/25'
   }
 ];

@@ -1,4 +1,4 @@
-import { apiRequest } from './apiClient';
+import { apiRequest, apiRequestBlob } from './apiClient';
 
 export async function fetchProfessionalContext() {
   return apiRequest('/users/me/professional-context');
@@ -105,8 +105,138 @@ export async function listPublicEvents({ page = 1, limit = 20, search = '', orga
   };
 }
 
+export async function fetchPublicEventBySlug(slug) {
+  const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+
+  if (!normalizedSlug) {
+    return null;
+  }
+
+  return apiRequest(`/events/${encodeURIComponent(normalizedSlug)}`, { auth: false });
+}
+
+export async function purchaseEventTicket(eventId, payload) {
+  return apiRequest(`/events/${eventId}/tickets/purchase`, {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export async function fetchMyEventTickets(eventId) {
+  const payload = await apiRequest(`/events/${eventId}/my-tickets`);
+  return Array.isArray(payload?.data) ? payload.data : [];
+}
+
+export async function fetchMyTickets() {
+  const payload = await apiRequest('/tickets/me');
+  return Array.isArray(payload?.data) ? payload.data : [];
+}
+
+export async function fetchTicketQrCodeImage(ticketId) {
+  const normalizedTicketId = typeof ticketId === 'string' ? ticketId.trim() : '';
+
+  if (!normalizedTicketId) {
+    throw new Error('Ticket ID manquant.');
+  }
+
+  return apiRequestBlob(`/tickets/${encodeURIComponent(normalizedTicketId)}/qr`, {
+    headers: {
+      Accept: 'image/png'
+    }
+  });
+}
+
+export async function downloadEventTicketPdf(ticketId) {
+  const normalizedTicketId = typeof ticketId === 'string' ? ticketId.trim() : '';
+
+  if (!normalizedTicketId) {
+    throw new Error('Ticket ID manquant.');
+  }
+
+  return apiRequestBlob(`/tickets/${encodeURIComponent(normalizedTicketId)}/pdf`, {
+    headers: {
+      Accept: 'application/pdf'
+    }
+  });
+}
+
 export async function listOrganizerPublicEvents({ page = 1, limit = 20, search = '' } = {}) {
   return listPublicEvents({ page, limit, search });
+}
+
+export async function listPublicContests({ page = 1, limit = 20, search = '' } = {}) {
+  const query = new URLSearchParams();
+  query.set('page', String(page));
+  query.set('limit', String(limit));
+
+  if (search.trim()) {
+    query.set('search', search.trim());
+  }
+
+  const payload = await apiRequest(`/contests?${query.toString()}`, { auth: false });
+
+  return {
+    data: Array.isArray(payload?.data) ? payload.data : [],
+    meta: payload?.meta || { page, limit, total: 0, totalPages: 1 }
+  };
+}
+
+export async function fetchPublicContestBySlug(slug) {
+  const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+
+  if (!normalizedSlug) {
+    return null;
+  }
+
+  return apiRequest(`/contests/${encodeURIComponent(normalizedSlug)}`, { auth: false });
+}
+
+export async function voteForContestCandidate(contestId, payload) {
+  return apiRequest(`/contests/${contestId}/votes`, {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export async function listPublicLives({ page = 1, limit = 20 } = {}) {
+  const query = new URLSearchParams();
+  query.set('page', String(page));
+  query.set('limit', String(limit));
+
+  const payload = await apiRequest(`/lives?${query.toString()}`, { auth: false });
+
+  return {
+    data: Array.isArray(payload?.data) ? payload.data : [],
+    meta: payload?.meta || { page, limit, total: 0, totalPages: 1 }
+  };
+}
+
+export async function fetchPublicLiveBySlug(slug) {
+  const normalizedSlug = typeof slug === 'string' ? slug.trim() : '';
+
+  if (!normalizedSlug) {
+    return null;
+  }
+
+  return apiRequest(`/lives/${encodeURIComponent(normalizedSlug)}`, { auth: false });
+}
+
+export async function joinLiveEvent(liveId, liveTicketTypeId) {
+  return apiRequest(`/lives/${liveId}/join`, {
+    method: 'POST',
+    body: {
+      liveTicketTypeId: liveTicketTypeId || undefined
+    }
+  });
+}
+
+export async function postLiveChatMessage(liveId, message) {
+  return apiRequest(`/lives/${liveId}/chat`, {
+    method: 'POST',
+    body: {
+      message
+    }
+  });
 }
 
 export async function listOrganizerManagedEvents({ page = 1, limit = 100, search = '' } = {}) {
@@ -126,10 +256,62 @@ export async function listOrganizerManagedEvents({ page = 1, limit = 100, search
   };
 }
 
+export async function listOrganizerLives({ page = 1, limit = 30, search = '' } = {}) {
+  const query = new URLSearchParams();
+  query.set('page', String(page));
+  query.set('limit', String(limit));
+
+  if (search.trim()) {
+    query.set('search', search.trim());
+  }
+
+  const payload = await apiRequest(`/organizer/lives?${query.toString()}`);
+
+  return {
+    data: Array.isArray(payload?.data) ? payload.data : [],
+    meta: payload?.meta || { page, limit, total: 0, totalPages: 1 }
+  };
+}
+
+export async function listOrganizerContests({ page = 1, limit = 30, search = '' } = {}) {
+  const query = new URLSearchParams();
+  query.set('page', String(page));
+  query.set('limit', String(limit));
+
+  if (search.trim()) {
+    query.set('search', search.trim());
+  }
+
+  const payload = await apiRequest(`/organizer/contests?${query.toString()}`);
+
+  return {
+    data: Array.isArray(payload?.data) ? payload.data : [],
+    meta: payload?.meta || { page, limit, total: 0, totalPages: 1 }
+  };
+}
+
 export async function createEventTicketType(eventId, payload) {
   return apiRequest(`/events/${eventId}/ticket-types`, {
     method: 'POST',
     body: payload
+  });
+}
+
+export async function fetchEventTicketTypes(eventId) {
+  const payload = await apiRequest(`/events/${eventId}/ticket-types`);
+  return Array.isArray(payload?.data) ? payload.data : [];
+}
+
+export async function updateEventTicketType(eventId, typeId, payload) {
+  return apiRequest(`/events/${eventId}/ticket-types/${typeId}`, {
+    method: 'PATCH',
+    body: payload
+  });
+}
+
+export async function deleteEventTicketType(eventId, typeId) {
+  return apiRequest(`/events/${eventId}/ticket-types/${typeId}`, {
+    method: 'DELETE'
   });
 }
 
@@ -199,6 +381,13 @@ export async function scanEventTicket(ticketId, payload = {}) {
   return apiRequest(`/tickets/${ticketId}/scan`, {
     method: 'POST',
     body: payload
+  });
+}
+
+export async function scanEventTicketByQr(qrCode, payload = {}) {
+  return apiRequest('/tickets/qr-scan', {
+    method: 'POST',
+    body: { qrCode, ...payload }
   });
 }
 

@@ -1,12 +1,15 @@
 import {
   Drama,
   Film,
+  GraduationCap,
+  HeartHandshake,
   LayoutGrid,
   MicVocal,
   Music2,
   PartyPopper,
   Sparkles,
-  Trophy
+  Trophy,
+  UtensilsCrossed
 } from 'lucide-react';
 
 const iconMap = {
@@ -17,7 +20,10 @@ const iconMap = {
   Trophy,
   MicVocal,
   Drama,
-  Film
+  Film,
+  GraduationCap,
+  UtensilsCrossed,
+  HeartHandshake
 };
 
 export default function CategoryPill({ category, active, language, onClick }) {

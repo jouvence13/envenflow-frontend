@@ -1,6 +1,6 @@
 import { apiRequest } from './apiClient';
 import { getAccessToken } from './session';
-import { getCartCount, setCartCount, setSelectedShopProduct } from '../data/shopFlow';
+import { getCartCount, setCartCount, setSelectedShopProduct } from './shopState';
 
 const fallbackCoverByIndex = [
   'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=1200&q=80',
@@ -22,8 +22,9 @@ function numberValue(value, fallback = 0) {
 }
 
 function normalizeProduct(raw, index = 0) {
-  const cover = raw.media?.find((item) => item.isCover)?.url ||
-    raw.media?.[0]?.url ||
+  const media = Array.isArray(raw.media) ? raw.media : [];
+  const cover = media.find((item) => item.isCover)?.url ||
+    media[0]?.url ||
     fallbackCoverByIndex[index % fallbackCoverByIndex.length];
 
   return {
@@ -33,10 +34,15 @@ function normalizeProduct(raw, index = 0) {
     store: raw.store?.name || 'Store',
     storeSlug: raw.store?.slug || '',
     category: raw.category?.name || 'General',
+    productType: raw.productType || 'PHYSICAL',
+    currency: raw.currency || 'XOF',
     price: numberValue(raw.price),
     oldPrice: raw.oldPrice == null ? null : numberValue(raw.oldPrice, null),
     stock: numberValue(raw.stock),
+    isCustomizable: Boolean(raw.isCustomizable),
+    metadata: raw.metadata || null,
     image: cover,
+    images: media.map((item) => item?.url).filter(Boolean),
     description: raw.description || 'Aucune description disponible.'
   };
 }
@@ -98,13 +104,21 @@ function normalizeOrder(raw) {
   };
 }
 
-export async function listMarketplaceProducts({ limit = 100, page = 1, search = '' } = {}) {
+export async function listMarketplaceProducts({ limit = 100, page = 1, search = '', productType = '', storeSlug = '' } = {}) {
   const query = new URLSearchParams();
   query.set('limit', String(limit));
   query.set('page', String(page));
 
   if (search.trim()) {
     query.set('search', search.trim());
+  }
+
+  if (productType.trim()) {
+    query.set('productType', productType.trim());
+  }
+
+  if (storeSlug.trim()) {
+    query.set('storeSlug', storeSlug.trim());
   }
 
   const payload = await apiRequest(`/products?${query.toString()}`, { auth: false });

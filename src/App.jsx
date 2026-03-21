@@ -22,6 +22,7 @@ import ProfileDashboardPage from './pages/ProfileDashboardPage';
 import OrganizerSpacePage from './pages/OrganizerSpacePage';
 import SellerSpacePage from './pages/SellerSpacePage';
 import AdminSpacePage from './pages/AdminSpacePage';
+import TicketsPage from './pages/TicketsPage';
 import { translations } from './data/translations';
 import useTheme from './hooks/useTheme';
 import { authApi } from './lib/apiClient';
@@ -34,7 +35,7 @@ import {
   getRefreshToken,
   updateSessionUser
 } from './lib/session';
-import { setCartCount } from './data/shopFlow';
+import { setCartCount } from './lib/shopState';
 import { refreshCartCount } from './lib/shopClient';
 
 const BRAND_NAME = 'Evenflow';
@@ -48,8 +49,25 @@ const protectedPathByNavItem = {
   shop: '/shop'
 };
 
+const organizerPathByNavItem = {
+  home: '/',
+  dashboard: '/organizer-space/dashboard',
+  events: '/organizer-space/events',
+  tickets: '/organizer-space/tickets',
+  lives: '/organizer-space/lives',
+  contests: '/organizer-space/contests'
+};
+
+const organizerNavItemByPath = {
+  '/organizer-space': 'dashboard',
+  '/organizer-space/dashboard': 'dashboard',
+  '/organizer-space/events': 'events',
+  '/organizer-space/tickets': 'tickets',
+  '/organizer-space/lives': 'lives',
+  '/organizer-space/contests': 'contests'
+};
+
 const protectedStandalonePaths = [
-  '/event-details',
   '/checkout',
   '/payment',
   '/shop-product',
@@ -70,7 +88,7 @@ const navItemByProtectedPath = {
   '/events': 'events',
   '/event-details': 'events',
   '/checkout': 'events',
-  '/payment': 'events',
+  '/payment': 'shop',
   '/contests': 'contests',
   '/contest-details': 'contests',
   '/candidate-details': 'contests',
@@ -103,6 +121,8 @@ export default function App() {
   const [authHydrated, setAuthHydrated] = useState(false);
   useTheme();
   const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
+  const isTicketsPath = currentPath === '/tickets' || currentPath.startsWith('/tickets/');
+  const isOrganizerSpacePath = currentPath === '/organizer-space' || currentPath.startsWith('/organizer-space/');
 
   const t = translations.fr;
   const isAdmin = userRoles.includes('admin');
@@ -123,6 +143,16 @@ export default function App() {
 
   const handleNavItemChange = (itemId) => {
     setActiveNavItem(itemId);
+
+    if (isAuthenticated && isOrganizerSpacePath) {
+      const targetPath = organizerPathByNavItem[itemId] || organizerPathByNavItem.dashboard;
+
+      if (currentPath !== targetPath) {
+        window.location.href = targetPath;
+      }
+
+      return;
+    }
 
     if (isAuthenticated) {
       const targetPath = protectedPathByNavItem[itemId] || '/';
@@ -256,7 +286,12 @@ export default function App() {
   if (!authHydrated) {
     return (
       <div className="app-shell">
-        <div className="h-screen w-full bg-white" />
+        <div className="flex h-screen w-full items-center justify-center bg-white px-4 text-center">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Chargement de la session...</p>
+            <p className="mt-1 text-xs text-slate-600">Veuillez patienter quelques secondes.</p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -281,7 +316,7 @@ export default function App() {
     pageContent = <ShopProductDetailsPage />;
   } else if (isAuthenticated && currentPath === '/shop-checkout') {
     pageContent = <ShopCheckoutPage />;
-  } else if (isAuthenticated && currentPath === '/event-details') {
+  } else if (currentPath === '/event-details') {
     pageContent = <EventDetailsPage />;
   } else if (isAuthenticated && currentPath === '/checkout') {
     pageContent = <CheckoutPage />;
@@ -297,25 +332,20 @@ export default function App() {
     pageContent = <OrdersPage />;
   } else if (isAuthenticated && currentPath === '/profile') {
     pageContent = <ProfileDashboardPage />;
-  } else if (isAuthenticated && currentPath === '/organizer-space') {
+  } else if (isAuthenticated && isOrganizerSpacePath) {
     pageContent = <OrganizerSpacePage />;
   } else if (isAuthenticated && currentPath === '/seller-space') {
     pageContent = <SellerSpacePage />;
   } else if (isAuthenticated && currentPath === '/admin-space') {
     pageContent = <AdminSpacePage />;
-  } else if (isAuthenticated && currentPath === '/tickets') {
-    pageContent = (
-      <main className="section-wrapper py-10">
-        <section className="rounded-3xl border border-white/10 bg-slate-900/60 p-8 text-center shadow-soft light:border-slate-200 light:bg-white">
-          <h1 className="text-3xl font-bold text-white light:text-slate-900">{currentPath.replace('/', '').replace('-', ' ')}</h1>
-          <p className="mt-3 text-sm muted-text">Cette page sera detaillee dans la prochaine iteration.</p>
-        </section>
-      </main>
-    );
+  } else if (isAuthenticated && isTicketsPath) {
+    pageContent = <TicketsPage />;
   } else if (
     !isAuthenticated &&
     ((Object.values(protectedPathByNavItem).includes(currentPath) && currentPath !== '/') ||
-      protectedStandalonePaths.includes(currentPath))
+      protectedStandalonePaths.includes(currentPath) ||
+        isOrganizerSpacePath ||
+      isTicketsPath)
   ) {
     pageContent = <LoginPage onLoginSuccess={handleAuthSuccess} />;
   } else {
@@ -323,33 +353,41 @@ export default function App() {
   }
 
   const resolvedActiveNavItem =
-    isAuthenticated && navItemByProtectedPath[currentPath]
-      ? navItemByProtectedPath[currentPath]
-      : activeNavItem;
+    isAuthenticated && isOrganizerSpacePath
+      ? organizerNavItemByPath[currentPath] || 'dashboard'
+      : isAuthenticated && navItemByProtectedPath[currentPath]
+        ? navItemByProtectedPath[currentPath]
+        : activeNavItem;
 
-  const showGlobalFooter = currentPath !== '/';
+  const showGlobalNavbar = true;
+  const showGlobalFooter = currentPath !== '/' && !isOrganizerSpacePath;
 
   return (
     <div className="app-shell">
-      <Navbar
-        navText={t.nav}
-        brand={BRAND_NAME}
-        activeItem={resolvedActiveNavItem}
-        onActiveItemChange={handleNavItemChange}
-        isAuthenticated={isAuthenticated}
-        userName={userName}
-        spaceFlags={{
-          organizer: isOrganizer,
-          seller: isSeller,
-          admin: isAdmin
-        }}
-        onLoginClick={handleLoginNavigate}
-        onSignupClick={handleSignupNavigate}
-        onLogout={handleLogout}
-        onProfileNavigate={handleProfileNavigate}
-      />
+      {showGlobalNavbar ? (
+        <>
+          <Navbar
+            navText={t.nav}
+            brand={BRAND_NAME}
+            activeItem={resolvedActiveNavItem}
+            onActiveItemChange={handleNavItemChange}
+            navMode={isAuthenticated && isOrganizerSpacePath ? 'organizer' : 'public'}
+            isAuthenticated={isAuthenticated}
+            userName={userName}
+            spaceFlags={{
+              organizer: isOrganizer,
+              seller: isSeller,
+              admin: isAdmin
+            }}
+            onLoginClick={handleLoginNavigate}
+            onSignupClick={handleSignupNavigate}
+            onLogout={handleLogout}
+            onProfileNavigate={handleProfileNavigate}
+          />
 
-      <div className="h-20" aria-hidden="true" />
+          <div className="h-20" aria-hidden="true" />
+        </>
+      ) : null}
 
       {pageContent}
 

@@ -20,9 +20,9 @@ import {
   UserRound
 } from 'lucide-react';
 import {
-  formatPriceXof,
   groupItemsByStore
-} from '../data/shopFlow';
+} from '../lib/shopState';
+import { formatPriceXof } from '../lib/formatters';
 import {
   confirmCheckout,
   fetchCartItems,

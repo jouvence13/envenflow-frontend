@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Eye, Search, ShoppingCart } from 'lucide-react';
-import {
-  formatPriceXof,
-  getCartCount
-} from '../data/shopFlow';
+import { formatPriceXof } from '../lib/formatters';
+import { getCartCount } from '../lib/shopState';
 import { addItemToCart, listMarketplaceProducts, persistSelectedProduct } from '../lib/shopClient';
 
 export default function ShopPage() {
@@ -90,7 +88,7 @@ export default function ShopPage() {
 
   const handleView = (product) => {
     persistSelectedProduct(product);
-    window.location.href = '/shop-product';
+    window.location.href = `/shop-product?slug=${encodeURIComponent(product.slug)}`;
   };
 
   const handleBuy = async (productId) => {

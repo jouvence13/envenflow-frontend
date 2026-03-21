@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Loader2, MapPin, Search } from 'lucide-react';
 import { listPublicEvents } from '../lib/accountClient';
+import { buildEventDetailsPath } from '../lib/eventPresentation';
 
 const categoryFilters = [
   'Toutes',
@@ -15,8 +16,6 @@ const categoryFilters = [
   'Gastronomie',
   'Style de vie'
 ];
-
-const ADMIN_EVENTS_ORGANIZATION_SLUG = 'admin-event-hub';
 
 const fallbackImages = [
   'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80',
@@ -126,7 +125,7 @@ function EventCard({ event }) {
         <button
           type="button"
           onClick={() => {
-            window.location.href = '/event-details';
+            window.location.href = buildEventDetailsPath(event.slug);
           }}
           className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-red-600 text-sm font-semibold text-white transition hover:bg-red-700"
         >
@@ -154,8 +153,7 @@ export default function EventsPage() {
       try {
         const payload = await listPublicEvents({
           page: 1,
-          limit: 200,
-          organizationSlug: ADMIN_EVENTS_ORGANIZATION_SLUG
+          limit: 200
         });
 
         if (!active) {
@@ -204,7 +202,7 @@ export default function EventsPage() {
       <section className="rounded-3xl border border-white/10 bg-slate-900/60 p-6 text-center shadow-soft light:border-slate-200 light:bg-white sm:p-8">
         <h1 className="text-3xl font-bold text-white light:text-slate-900 sm:text-4xl">Tous les evenements</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm muted-text sm:text-base">
-          Evenements charges depuis votre organisation admin.
+          Decouvrez tous les evenements publics disponibles.
         </p>
 
         <div className="mx-auto mt-6 max-w-2xl">

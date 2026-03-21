@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Loader2, PackageSearch, RefreshCcw, Store } from 'lucide-react';
-import { formatPriceXof } from '../data/shopFlow';
+import { formatPriceXof } from '../lib/formatters';
 import { fetchOrderByReference, listUserOrders } from '../lib/shopClient';
 
 const statusClassByCode = {

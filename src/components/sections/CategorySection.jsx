@@ -33,6 +33,18 @@ const categoryHints = {
   cinema: {
     fr: 'Avant-premieres, projections privees et cinema.',
     en: 'Premieres, private screenings, and cinema nights.'
+  },
+  trainings: {
+    fr: 'Formations, ateliers et sessions de montee en competence.',
+    en: 'Trainings, workshops, and upskilling sessions.'
+  },
+  food: {
+    fr: 'Experiences culinaires, degustations et rendez-vous food.',
+    en: 'Food experiences, tastings, and culinary events.'
+  },
+  lifestyle: {
+    fr: 'Bien-etre, inspiration et experiences lifestyle.',
+    en: 'Wellness, inspiration, and lifestyle experiences.'
   }
 };
 

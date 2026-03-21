@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CheckCircle2, MessageCircle, Minus, Plus, ShoppingBag, ShoppingCart } from 'lucide-react';
-import {
-  buildWhatsAppUrl,
-  formatPriceXof,
-  getSelectedShopProduct
-} from '../data/shopFlow';
+import { formatPriceXof } from '../lib/formatters';
+import { buildWhatsAppUrl, getSelectedShopProduct } from '../lib/shopState';
 import {
   addItemToCart,
   getMarketplaceProductBySlug,
@@ -29,14 +26,15 @@ export default function ShopProductDetailsPage() {
       setLoadError('');
 
       const selected = getSelectedShopProduct();
+      const slugFromUrl = new URLSearchParams(window.location.search).get('slug') || selected?.slug || '';
 
       try {
         const products = await listMarketplaceProducts({ limit: 12, page: 1 });
         let resolved = null;
 
-        if (selected?.slug) {
+        if (slugFromUrl) {
           try {
-            resolved = await getMarketplaceProductBySlug(selected.slug);
+            resolved = await getMarketplaceProductBySlug(slugFromUrl);
           } catch {
             resolved = null;
           }
@@ -180,7 +178,7 @@ export default function ShopProductDetailsPage() {
                   type="button"
                   onClick={() => {
                     persistSelectedProduct(item);
-                    window.location.href = '/shop-product';
+                    window.location.href = `/shop-product?slug=${encodeURIComponent(item.slug)}`;
                   }}
                   className="group overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60 transition hover:border-blue-300/50 light:border-slate-200 light:bg-white"
                 >
