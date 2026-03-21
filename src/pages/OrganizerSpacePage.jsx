@@ -195,6 +195,23 @@ function getPublicationTone(status) {
   return 'info';
 }
 
+function getStatusChipClass(status) {
+  const tone = getStatusTone(status);
+  if (tone === 'success') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 light:border-emerald-200 light:bg-emerald-50 light:text-emerald-700';
+  if (tone === 'info') return 'border-blue-500/30 bg-blue-500/10 text-blue-400 light:border-blue-200 light:bg-blue-50 light:text-blue-700';
+  if (tone === 'danger') return 'border-rose-500/30 bg-rose-500/10 text-rose-400 light:border-rose-200 light:bg-rose-50 light:text-rose-700';
+  if (tone === 'warning') return 'border-amber-500/30 bg-amber-500/10 text-amber-400 light:border-amber-200 light:bg-amber-50 light:text-amber-700';
+  return 'border-white/10 bg-white/5 text-slate-400 light:border-slate-200 light:bg-slate-50 light:text-slate-600';
+}
+
+function getPublicationChipClass(status) {
+  const tone = getPublicationTone(status);
+  if (tone === 'success') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 light:border-emerald-200 light:bg-emerald-50 light:text-emerald-700';
+  if (tone === 'danger') return 'border-rose-500/30 bg-rose-500/10 text-rose-400 light:border-rose-200 light:bg-rose-50 light:text-rose-700';
+  if (tone === 'neutral') return 'border-white/10 bg-white/5 text-slate-400 light:border-slate-200 light:bg-slate-50 light:text-slate-600';
+  return 'border-blue-500/30 bg-blue-500/10 text-blue-400 light:border-blue-200 light:bg-blue-50 light:text-blue-700';
+}
+
 function getEventStatusLabel(status) {
   return EVENT_STATUS_LABELS[status] || status;
 }

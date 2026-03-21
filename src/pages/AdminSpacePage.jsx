@@ -200,13 +200,36 @@ export default function AdminSpacePage() {
         </section>
       ) : null}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <MetricCard label="Demandes vendeur en attente" value={dashboard?.pendingStoreApplications || 0} />
-        <MetricCard label="Demandes organisateur en attente" value={dashboard?.pendingOrganizerApplications || 0} />
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="Demandes vendeur" value={dashboard?.pendingStoreApplications || 0} />
+        <MetricCard label="Demandes organisateur" value={dashboard?.pendingOrganizerApplications || 0} />
         <MetricCard label="Utilisateurs" value={dashboard?.usersCount || 0} />
-        <MetricCard label="Boutiques" value={dashboard?.storesCount || 0} />
         <MetricCard label="Evenements" value={dashboard?.eventsCount || 0} />
-        <MetricCard label="Commandes" value={dashboard?.ordersCount || 0} />
+      </section>
+
+      <section className="rounded-2xl border border-white/10 bg-slate-900/65 p-5 light:border-slate-200 light:bg-white">
+        <h2 className="text-lg font-bold text-white light:text-slate-900">Actions rapides</h2>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a
+            href="/organizer-space/events"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700"
+          >
+            <Check className="h-4 w-4" />
+            Ajouter un evenement
+          </a>
+          <a
+            href="/organizer-space"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.03] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.1] light:border-slate-300 light:bg-slate-50 light:text-slate-700"
+          >
+            Espace organisateur
+          </a>
+          <a
+            href="/seller-space"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.03] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.1] light:border-slate-300 light:bg-slate-50 light:text-slate-700"
+          >
+            Espace vendeur
+          </a>
+        </div>
       </section>
 
       <section className="grid gap-5 xl:grid-cols-2">
