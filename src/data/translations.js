@@ -132,8 +132,7 @@ export const translations = {
         "Conditions d'utilisation",
         'Politique de confidentialite'
       ],
-      madeWith: 'Made with',
-      madeIn: 'in Benin'
+
     },
     labels: {
       featured: 'A la une',
@@ -272,8 +271,7 @@ export const translations = {
       events: ['Concerts', 'Festivals', 'Conferences', 'Sports', 'Theater'],
       account: ['My profile', 'My tickets', 'My orders', 'Create an event'],
       support: ['Help center', 'FAQ', 'Contact us', 'Terms of use', 'Privacy policy'],
-      madeWith: 'Made with',
-      madeIn: 'in Benin'
+
     },
     labels: {
       featured: 'Featured',

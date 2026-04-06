@@ -11,8 +11,8 @@ export default function SectionHeader({
       className={`mb-8 flex flex-col gap-4 md:mb-10 md:flex-row md:items-end md:justify-between ${className}`}
     >
       <div>
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-          {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-100 bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-900 shadow-soft">
+          {Icon ? <Icon className="h-4 w-4 text-red-600" aria-hidden="true" /> : null}
           <span>{title}</span>
         </div>
         <h2 className="text-2xl font-bold text-black md:text-3xl">{title}</h2>

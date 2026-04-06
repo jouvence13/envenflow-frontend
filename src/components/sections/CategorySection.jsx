@@ -1,4 +1,4 @@
-import { Compass, Filter, RefreshCcw, Sparkles } from 'lucide-react';
+import { Compass, Filter, RefreshCcw, Zap } from 'lucide-react';
 import CategoryPill from '../ui/CategoryPill';
 
 const categoryHints = {
@@ -75,8 +75,8 @@ export default function CategorySection({
         <div className="relative mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-7xl flex-col justify-center px-4 py-6 sm:px-6 md:py-8 lg:px-8 lg:py-10">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-red-700">
-                <Compass className="h-3.5 w-3.5 text-red-600" />
+              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-100 bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-900 shadow-soft">
+                <Compass className="h-4 w-4 text-red-600" />
                 {t.categorySection.title}
               </span>
 
@@ -88,7 +88,7 @@ export default function CategorySection({
             </div>
 
             <div className="inline-flex items-center gap-3 self-start rounded-2xl border border-red-200 bg-white px-4 py-2.5 shadow-soft backdrop-blur-sm">
-              <Sparkles className="h-4 w-4 text-red-600" />
+              <Zap className="h-4 w-4 text-red-600" />
               <span className="text-sm font-semibold text-black">
                 {selectedCategoryData?.label?.[language]}
               </span>

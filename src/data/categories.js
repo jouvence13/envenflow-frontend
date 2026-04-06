@@ -20,7 +20,7 @@ export const categories = [
   {
     id: 'festivals',
     label: { fr: 'Festivals', en: 'Festivals' },
-    icon: 'Sparkles',
+    icon: 'Zap',
     accent: 'from-cyan-500/25 to-emerald-500/25'
   },
   {

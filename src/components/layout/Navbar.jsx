@@ -417,7 +417,10 @@ export default function Navbar({
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">{userName}</p>
-                    <p className="text-xs text-slate-500">Compte Evenflow</p>
+                    <p className="text-xs text-slate-500">
+                      Compte <span className="text-red-600 font-semibold italic">Even</span>
+                      <span className="text-slate-900 font-semibold italic">flow</span>
+                    </p>
                   </div>
                 </div>
 

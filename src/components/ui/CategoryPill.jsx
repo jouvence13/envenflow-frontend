@@ -7,23 +7,23 @@ import {
   MicVocal,
   Music2,
   PartyPopper,
-  Sparkles,
   Trophy,
-  UtensilsCrossed
+  UtensilsCrossed,
+  Zap
 } from 'lucide-react';
 
 const iconMap = {
   LayoutGrid,
   PartyPopper,
   Music2,
-  Sparkles,
   Trophy,
   MicVocal,
   Drama,
   Film,
   GraduationCap,
   UtensilsCrossed,
-  HeartHandshake
+  HeartHandshake,
+  Zap: Zap
 };
 
 export default function CategoryPill({ category, active, language, onClick }) {

@@ -45,12 +45,13 @@ export default function BrandLogo({
       {showWordmark ? (
         <span
           className={cx(
-            'font-display font-extrabold italic uppercase leading-none tracking-[-0.03em] text-red-600',
+            'font-display font-extrabold italic uppercase leading-none tracking-[-0.03em]',
             config.text
           )}
           translate="no"
         >
-          {String(brand || 'EVENFLOW').toUpperCase()}
+          <span className="text-red-600">EVEN</span>
+          <span className="text-black">FLOW</span>
         </span>
       ) : null}
     </>

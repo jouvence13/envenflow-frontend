@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import SectionHeader from '../ui/SectionHeader';
 import EventCard from '../ui/EventCard';
 
@@ -6,7 +6,7 @@ export default function FeaturedEventsSection({ events, language, t }) {
   return (
     <section className="section-wrapper py-16 md:py-20">
       <SectionHeader
-        icon={Sparkles}
+        icon={Zap}
         title={t.featuredSection.title}
         subtitle={t.featuredSection.subtitle}
         cta={t.featuredSection.cta}
